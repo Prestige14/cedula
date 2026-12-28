@@ -3,6 +3,10 @@
 **Institutional Confidential Primary Issuance & Overnight Repo Desk on BNB Smart Chain**  
 Built for the **BNB Privacy Hackathon (HackQuest) — Zama: Confidential Onchain Finance** using **Zama Protocol (FHEVM v0.14)** and **ERC-7984**.
 
+- **Live Institutional Web Desk:** [https://cedula-sigma.vercel.app](https://cedula-sigma.vercel.app)
+- **GitHub Repository:** [https://github.com/Prestige14/cedula](https://github.com/Prestige14/cedula)
+- **Network:** BNB Smart Chain Testnet (`chainId: 97`) · Official Zama `cUSDCMock` Settlement
+
 ---
 
 ## Why Cedula Exists (Problem & FHE Necessity)

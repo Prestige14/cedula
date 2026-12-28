@@ -1,7 +1,9 @@
 # Cedula — HackQuest & Zama Submission Kit
 
 Submission target: **BNB Privacy Hackathon (HackQuest) — Zama: Confidential Onchain Finance ($10,000 cUSDT)**  
-Live Network: **BNB Smart Chain Testnet (Chain ID `97`)**
+Live Network: **BNB Smart Chain Testnet (Chain ID `97`)**  
+Live Web App: **https://cedula-sigma.vercel.app**  
+GitHub Codebase: **https://github.com/Prestige14/cedula**
 
 ---
 
@@ -93,3 +95,5 @@ Judges can test Cedula in under 60 seconds:
 4. Submit a sealed competitive bid on Series #2 or inspect the verified Treasury Results sheet on Series #1 — zero wallet popup spam thanks to `DecryptGate`.
 
 Built for the **BNB Privacy Hackathon** · @zama_fhe @BNBCHAIN #FHEVM #PrivacyOnchain
+- Live Desk: https://cedula-sigma.vercel.app
+- GitHub: https://github.com/Prestige14/cedula
