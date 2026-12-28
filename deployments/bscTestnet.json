@@ -1,0 +1,170 @@
+{
+  "network": "bscTestnet",
+  "chainId": 97,
+  "rpcUrl": "https://bsc-testnet-rpc.publicnode.com",
+  "explorerBaseUrl": "https://testnet.bscscan.com",
+  "deployedAt": "2026-12-27T15:59:32.214Z",
+  "deployer": "0x9cc7FEec13a71fb3D925363A6a8F9f8b039520f5",
+  "contracts": {
+    "officialCUSDCMock": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "officialUSDCMock": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+    "settlementTokenUsed": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "settlementMode": "officialCUSDCMock",
+    "fallbackCedulaUSD": "0xa3d26114fa3ee38b6c358860594381cd4f3e92ad",
+    "cedulaDesk": "0xc2d6e68b3c57bc141f77b777f8af648f31c001f7",
+    "cedulaBondSeries1": "0x935b1ebb8df3111325ede567b18df99b7346dde4",
+    "cedulaBondSeries2": "0x14b2c463438f57c2c70fb3397bb8342f41fd0802"
+  },
+  "contractExplorerUrls": {
+    "officialCUSDCMock": "https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "officialUSDCMock": "https://testnet.bscscan.com/address/0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+    "fallbackCedulaUSD": "https://testnet.bscscan.com/address/0xa3d26114fa3ee38b6c358860594381cd4f3e92ad",
+    "cedulaDesk": "https://testnet.bscscan.com/address/0xc2d6e68b3c57bc141f77b777f8af648f31c001f7",
+    "cedulaBondSeries1": "https://testnet.bscscan.com/address/0x935b1ebb8df3111325ede567b18df99b7346dde4",
+    "cedulaBondSeries2": "https://testnet.bscscan.com/address/0x14b2c463438f57c2c70fb3397bb8342f41fd0802"
+  },
+  "bytecodeBytes": {
+    "cedulaDeskRuntime": 23332,
+    "eip170Limit": 24576
+  },
+  "deploymentTxs": {
+    "deployFallbackCedulaUSD": {
+      "hash": "0x928b279a130b37d33d4dd46c071db14df7c6f3c6a6d9d2c9bedc98502b72e870",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x928b279a130b37d33d4dd46c071db14df7c6f3c6a6d9d2c9bedc98502b72e870"
+    },
+    "deployCedulaDesk": {
+      "hash": "0x6ef73c7bd25ab9bcff800e33e7d6dd1a70129aec21370145da7bfda5743e4222",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x6ef73c7bd25ab9bcff800e33e7d6dd1a70129aec21370145da7bfda5743e4222"
+    },
+    "deployCedulaBondSeries1": {
+      "hash": "0xefa26a328498aac432a41326314c3cba6d8011c53ec7dea437b0fa7dcfdabe42",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xefa26a328498aac432a41326314c3cba6d8011c53ec7dea437b0fa7dcfdabe42"
+    },
+    "createOfferingSeries1": {
+      "hash": "0x885b379b8fb2c239dc72d5cbbf052909327c365b83ef1c6210c15054d14ee843",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x885b379b8fb2c239dc72d5cbbf052909327c365b83ef1c6210c15054d14ee843"
+    }
+  },
+  "series1": {
+    "seriesId": 1,
+    "name": "Cedula 13-Week Commercial Paper Note 2027A",
+    "symbol": "CDL-13W-27A",
+    "bondToken": "0x935b1ebb8df3111325ede567b18df99b7346dde4",
+    "offeringAmount": "1000000000000",
+    "maxCompetitiveAward": "350000000000",
+    "nonCompCapPerUser": "250000000000",
+    "termDays": 91,
+    "baseRateBps": 425,
+    "tickStepBps": 5,
+    "openTimestamp": "1798387172",
+    "closeTimestamp": "1798991972",
+    "maturityTimestamp": "1806249572",
+    "repoHaircutBps": 200,
+    "repoRateBps": 480,
+    "auditor": "0x9cc7FEec13a71fb3D925363A6a8F9f8b039520f5"
+  },
+  "series2": {
+    "seriesId": 2,
+    "name": "Cedula 13-Week Commercial Paper Note 2027B",
+    "symbol": "CDL-13W-27B",
+    "bondToken": "0x14b2c463438f57c2c70fb3397bb8342f41fd0802",
+    "offeringAmount": "1000000000000",
+    "maxCompetitiveAward": "350000000000",
+    "nonCompCapPerUser": "250000000000",
+    "termDays": 91,
+    "baseRateBps": 425,
+    "tickStepBps": 5,
+    "openTimestamp": "1798387300",
+    "closeTimestamp": "1800979300",
+    "maturityTimestamp": "1806249700",
+    "repoHaircutBps": 200,
+    "repoRateBps": 480,
+    "auditor": "0x9cc7FEec13a71fb3D925363A6a8F9f8b039520f5",
+    "phase": "Open"
+  },
+  "smokeTest": {
+    "executedAt": "2026-12-27T16:01:44.720Z",
+    "status": "PASSED",
+    "sdkPackage": "@zama-fhe/sdk@3.10.0",
+    "relayerUrl": "https://relayer.testnet.zama.org",
+    "txs": {
+      "mintUSDCMock": {
+        "hash": "0xe53a4bf6ffe37bc00a99905b3ba8101adfec5476d13056a8475c0e74024a3a4a",
+        "bscScanUrl": "https://testnet.bscscan.com/tx/0xe53a4bf6ffe37bc00a99905b3ba8101adfec5476d13056a8475c0e74024a3a4a"
+      },
+      "shieldCUSDCMock": {
+        "hash": "0x3fea407eaf31de811d95fa8417f129114b001ac36ce0560ffb69dc1966d23ca0",
+        "bscScanUrl": "https://testnet.bscscan.com/tx/0x3fea407eaf31de811d95fa8417f129114b001ac36ce0560ffb69dc1966d23ca0"
+      },
+      "setOperatorSettlement": {
+        "hash": "0x352d2a869bc144565ce36e15a7dac65d23cf4e85d388e38b47d4b1aaff27e65c",
+        "bscScanUrl": "https://testnet.bscscan.com/tx/0x352d2a869bc144565ce36e15a7dac65d23cf4e85d388e38b47d4b1aaff27e65c"
+      },
+      "setOperatorBond1": {
+        "hash": "0x8d27491d1aacc2aa954f2b328cb0452a6a064b74ed78fcfea82e3179aefe3f47",
+        "bscScanUrl": "https://testnet.bscscan.com/tx/0x8d27491d1aacc2aa954f2b328cb0452a6a064b74ed78fcfea82e3179aefe3f47"
+      },
+      "submitNonCompetitiveTender": {
+        "hash": "0xba01d67eeba290c511f3444cd76554b1609205ba4d5087b1741acc4c0a88d97f",
+        "bscScanUrl": "https://testnet.bscscan.com/tx/0xba01d67eeba290c511f3444cd76554b1609205ba4d5087b1741acc4c0a88d97f"
+      },
+      "submitCompetitiveTender": {
+        "hash": "0x76b654a9b2e43810ef676cba2c22b988d0e0228ce4374ab83830760422fc93cd",
+        "bscScanUrl": "https://testnet.bscscan.com/tx/0x76b654a9b2e43810ef676cba2c22b988d0e0228ce4374ab83830760422fc93cd"
+      },
+      "fundRepoPool": {
+        "hash": "0x59f9d31226a3afdae6c20c12a6bbd50a61e362beec7cc2db158979eec6673dfa",
+        "bscScanUrl": "https://testnet.bscscan.com/tx/0x59f9d31226a3afdae6c20c12a6bbd50a61e362beec7cc2db158979eec6673dfa"
+      },
+      "requestClearingReveal": {
+        "hash": "0x95f23bc1c8163722e72cb8a63f7faa0719832b9e53b0f39b713f87926e88c9f2",
+        "bscScanUrl": "https://testnet.bscscan.com/tx/0x95f23bc1c8163722e72cb8a63f7faa0719832b9e53b0f39b713f87926e88c9f2"
+      },
+      "finalizeClearing": {
+        "hash": "0x77d38b0f77a26ff33eacb30f621b3443add254c65dfd16a41bd14d5576de3104",
+        "bscScanUrl": "https://testnet.bscscan.com/tx/0x77d38b0f77a26ff33eacb30f621b3443add254c65dfd16a41bd14d5576de3104"
+      },
+      "settleTender": {
+        "hash": "0xdb1f393dac293843077084d2f897054eac48ce5d0a96f3e6f58f06ff2bdb07d1",
+        "bscScanUrl": "https://testnet.bscscan.com/tx/0xdb1f393dac293843077084d2f897054eac48ce5d0a96f3e6f58f06ff2bdb07d1"
+      },
+      "openRepo": {
+        "hash": "0x5fbbc620e03c5601b2a8628e3e41cba242bf1e6c352116a401aa27c879d73edd",
+        "bscScanUrl": "https://testnet.bscscan.com/tx/0x5fbbc620e03c5601b2a8628e3e41cba242bf1e6c352116a401aa27c879d73edd"
+      },
+      "repayRepo": {
+        "hash": "0xc046479e8c99aac5c95756ae3e247f949f3b06078a03010c79707f6b655c3f43",
+        "bscScanUrl": "https://testnet.bscscan.com/tx/0xc046479e8c99aac5c95756ae3e247f949f3b06078a03010c79707f6b655c3f43"
+      },
+      "deployCedulaBondSeries2": {
+        "hash": "0x2bf280b607de6b9d96f3705df6b6f3871e178daec75c4765aefcd74a39a2e23d",
+        "bscScanUrl": "https://testnet.bscscan.com/tx/0x2bf280b607de6b9d96f3705df6b6f3871e178daec75c4765aefcd74a39a2e23d"
+      },
+      "createOfferingSeries2": {
+        "hash": "0xc984d8682225ebd4462744a24cc4efd9b9622aedcea4584ed01c58ce6f5a34d6",
+        "bscScanUrl": "https://testnet.bscscan.com/tx/0xc984d8682225ebd4462744a24cc4efd9b9622aedcea4584ed01c58ce6f5a34d6"
+      }
+    },
+    "clearedMetricsSeries1": {
+      "stopOutTick": 4,
+      "highRateBps": 445,
+      "lowRateBps": 445,
+      "medianRateBps": 445,
+      "allottedAtHighBps": "10000",
+      "discountPer100": "1124861",
+      "pricePer100": "98875139",
+      "investmentRateMilliPct": "4563",
+      "bidToCoverBps": "10000",
+      "clearNonCompTotal": "100000000000",
+      "clearCompTotal": "300000000000"
+    },
+    "decryptedProofsSeries1": {
+      "wonPar": "400000000000",
+      "discountRefund": "4499444000",
+      "repoPurchasePrice": "193795272440",
+      "repoRepurchasePrice": "193821111809",
+      "repoInterest": "25839369",
+      "bondBalanceAfterRepay": "400000000000"
+    }
+  }
+}

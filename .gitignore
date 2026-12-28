@@ -1,0 +1,24 @@
+# Dependencies & Build Outputs
+node_modules/
+web/node_modules/
+artifacts/
+cache/
+types/
+coverage/
+dist/
+web/dist/
+.vercel/
+web/.vercel/
+*.tsbuildinfo
+web/public/encrypt.worker.js
+
+# Secrets & Environment (NEVER commit private keys)
+.env
+.env.*
+*.env
+!.env.example
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
