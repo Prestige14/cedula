@@ -884,17 +884,17 @@ export function ExecutionTicket({
       {/* MODE 3: FINALIZED — Focused Allocation & Settlement Ticket */}
       {isFinalized && (
         <div className="p-5 space-y-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <h3 className="text-sm font-semibold text-[#0F172A]">
                 Allocation &amp; settlement
               </h3>
-              <p className="text-xs text-[#64748B] mt-0.5">
-                Settled at uniform single price ·{" "}
+              <p className="text-xs text-[#64748B] mt-0.5 whitespace-nowrap">
+                Single price ·{" "}
                 <span className="font-num">{formatUtcDate(activeOffering.closeTimestamp)}</span>
               </p>
             </div>
-            <span className="badge-verified">
+            <span className="badge-verified shrink-0">
               <ShieldCheck className="w-3 h-3" />
               Finalized
             </span>
