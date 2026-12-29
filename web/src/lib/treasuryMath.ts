@@ -102,7 +102,7 @@ export function formatBidToCover(bps: number | bigint): string {
 
 export function formatHandle(handle: string | undefined): string {
   if (!handle || handle === "0x" || /^0x0+$/.test(handle)) {
-    return "0x0000…0000 (empty)";
+    return "Sealed";
   }
   return `${handle.slice(0, 6)}…${handle.slice(-4)}`;
 }

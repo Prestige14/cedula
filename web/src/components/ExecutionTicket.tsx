@@ -2,12 +2,17 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ExternalLink,
-  EyeOff,
+  Info,
   KeyRound,
   Landmark,
   Lock,
+  Minus,
+  Plus,
   ShieldAlert,
+  ShieldCheck,
   Unlock,
   Wallet,
 } from "lucide-react";
@@ -27,7 +32,6 @@ import {
   computeEstimatedCashCost,
   computeTickMetrics,
   formatBpsPct,
-  formatHandle,
   formatMilliPct,
   formatPricePer100,
   formatUsd,
@@ -39,7 +43,7 @@ import {
   withRelayerBackoff,
 } from "../lib/treasuryMath.ts";
 
-type AuctionTicketTab = "competitive" | "noncomp" | "clearing";
+type BidMode = "competitive" | "noncomp";
 
 interface ExecutionTicketProps {
   activeOffering?: OfferingView;
@@ -73,9 +77,11 @@ export function ExecutionTicket({
       readiness.address.toLowerCase() === deskOwner.toLowerCase()
   );
 
-  const [tab, setTab] = useState<AuctionTicketTab>("competitive");
+  const [bidMode, setBidMode] = useState<BidMode>("competitive");
   const [compAmountStr, setCompAmountStr] = useState("100000");
   const [nonCompAmountStr, setNonCompAmountStr] = useState("50000");
+  const [showSpecs, setShowSpecs] = useState(false);
+  const [showAdminClose, setShowAdminClose] = useState(false);
 
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -92,25 +98,13 @@ export function ExecutionTicket({
     setStatusMsg(null);
     setErrorMsg(null);
     setLastTxHash(null);
+    setShowAdminClose(false);
   }, [readiness.address, readiness.chainId, activeOffering?.seriesId]);
-
-  useEffect(() => {
-    if (!activeOffering) return;
-    if (
-      activeOffering.phase === "Finalized" &&
-      (tab === "competitive" || tab === "noncomp")
-    ) {
-      setTab("clearing");
-    } else if (activeOffering.phase === "Open" && tab === "clearing") {
-      setTab("competitive");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeOffering?.seriesId, activeOffering?.phase]);
 
   if (!activeOffering) {
     return (
-      <div className="desk-card p-6 text-center text-xs font-mono text-[#64748B]">
-        Select an offering to open the auction ticket.
+      <div className="desk-card p-6 text-center text-xs text-[#64748B]">
+        Select an offering to open the order ticket.
       </div>
     );
   }
@@ -118,6 +112,8 @@ export function ExecutionTicket({
   const isOpen = activeOffering.phase === "Open";
   const isRevealPending = activeOffering.phase === "RevealPending";
   const isFinalized = activeOffering.phase === "Finalized";
+  const res = activeOffering.clearingResults;
+
   const tickRateBps =
     activeOffering.baseRateBps + selectedTick * activeOffering.tickStepBps;
   const tickMetrics = computeTickMetrics(tickRateBps, activeOffering.termDays);
@@ -156,7 +152,7 @@ export function ExecutionTicket({
     setBusy(true);
     try {
       setStatusMsg(
-        `Encrypting tick #${selectedTick} (euint8) & par ${formatUsd(compParParsed, 2)} (euint64) in 1 ZK proof...`
+        `Encrypting sealed bid (${formatBpsPct(tickRateBps, 3)} · ${formatUsd(compParParsed, 0)})...`
       );
       const enc = await encryptMutation.mutateAsync({
         values: [
@@ -167,7 +163,7 @@ export function ExecutionTicket({
         userAddress: readiness.address,
       });
 
-      setStatusMsg("Submitting submitCompetitiveTender transaction...");
+      setStatusMsg("Submitting sealed tender on BNB Smart Chain Testnet...");
       const hash = await walletClient.writeContract({
         address: CONTRACTS.cedulaDesk,
         abi: CEDULA_DESK_ABI,
@@ -181,9 +177,7 @@ export function ExecutionTicket({
       });
       await publicClient.waitForTransactionReceipt({ hash });
       setLastTxHash(hash);
-      setStatusMsg(
-        `Competitive tender submitted on-chain (sealed at Tick #${selectedTick}).`
-      );
+      setStatusMsg("Sealed competitive tender submitted on-chain.");
       onRefresh();
     } catch (err) {
       setErrorMsg(
@@ -209,7 +203,7 @@ export function ExecutionTicket({
     setBusy(true);
     try {
       setStatusMsg(
-        `Encrypting non-competitive tender ${formatUsd(nonCompParParsed, 2)} (euint64)...`
+        `Encrypting non-competitive tender (${formatUsd(nonCompParParsed, 0)})...`
       );
       const enc = await encryptMutation.mutateAsync({
         values: [{ value: nonCompParParsed, type: "euint64" }],
@@ -217,7 +211,7 @@ export function ExecutionTicket({
         userAddress: readiness.address,
       });
 
-      setStatusMsg("Submitting submitNonCompetitiveTender transaction...");
+      setStatusMsg("Submitting tender on BNB Smart Chain Testnet...");
       const hash = await walletClient.writeContract({
         address: CONTRACTS.cedulaDesk,
         abi: CEDULA_DESK_ABI,
@@ -247,7 +241,7 @@ export function ExecutionTicket({
     setLastTxHash(null);
     setBusy(true);
     try {
-      setStatusMsg("Step 1/3: Marking 17 aggregate handles publicly decryptable...");
+      setStatusMsg("Closing auction and requesting aggregate clearing...");
       const hash = await walletClient.writeContract({
         address: CONTRACTS.cedulaDesk,
         abi: CEDULA_DESK_ABI,
@@ -256,13 +250,11 @@ export function ExecutionTicket({
       });
       await publicClient.waitForTransactionReceipt({ hash });
       setLastTxHash(hash);
-      setStatusMsg(
-        "Reveal requested. Proceed to Step 2 + 3 to fetch KMS proof & finalize."
-      );
+      setStatusMsg("Auction closed. Ready for KMS clearing verification.");
       onRefresh();
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : "requestClearingReveal failed."
+        err instanceof Error ? err.message : "Failed to close auction."
       );
     } finally {
       setBusy(false);
@@ -283,7 +275,7 @@ export function ExecutionTicket({
       })) as readonly Hex[];
 
       const publicDec = await withRelayerBackoff(
-        "Step 2/3: Fetching KMS public decryption proof (17 handles)",
+        "Fetching KMS clearing signatures",
         () =>
           sdk.decryption.decryptPublicValues(
             [...handles] as `0x${string}`[],
@@ -308,7 +300,7 @@ export function ExecutionTicket({
         bigint, bigint, bigint, bigint,
       ];
 
-      setStatusMsg("Step 3/3: Verifying KMS signatures on-chain (FHE.checkSignatures)...");
+      setStatusMsg("Verifying KMS signatures on-chain...");
       const hash = await walletClient.writeContract({
         address: CONTRACTS.cedulaDesk,
         abi: CEDULA_DESK_ABI,
@@ -322,13 +314,11 @@ export function ExecutionTicket({
       });
       await publicClient.waitForTransactionReceipt({ hash });
       setLastTxHash(hash);
-      setStatusMsg(
-        "Auction finalized! Official US Treasury Results sheet verified on-chain."
-      );
+      setStatusMsg("Auction finalized and verified on-chain.");
       onRefresh();
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : "finalizeClearing failed."
+        err instanceof Error ? err.message : "Finalization failed."
       );
     } finally {
       setBusy(false);
@@ -341,7 +331,7 @@ export function ExecutionTicket({
     setLastTxHash(null);
     setBusy(true);
     try {
-      setStatusMsg("Executing uniform settlement (cBOND mint + cUSDC refund)...");
+      setStatusMsg("Settling note allocation and refund...");
       const hash = await walletClient.writeContract({
         address: CONTRACTS.cedulaDesk,
         abi: CEDULA_DESK_ABI,
@@ -351,12 +341,10 @@ export function ExecutionTicket({
       await publicClient.waitForTransactionReceipt({ hash });
       setLastTxHash(hash);
       setDecryptedReceipt(null);
-      setStatusMsg(
-        "Settlement complete. Click 'Decrypt Settlement Receipt' to reveal your allocation."
-      );
+      setStatusMsg("Allocation settled. Click Reveal Allocation to view amounts.");
       onRefresh();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "settleTender failed.");
+      setErrorMsg(err instanceof Error ? err.message : "Settlement failed.");
     } finally {
       setBusy(false);
     }
@@ -386,11 +374,10 @@ export function ExecutionTicket({
       }
       if (inputs.length === 0) {
         setDecryptedReceipt({ wonPar: 0n, refund: 0n });
-        setStatusMsg("Settlement receipt is zero.");
         return;
       }
       const clearMap = await withRelayerBackoff(
-        "Decrypting settlement receipt",
+        "Decrypting allocation receipt",
         () => sdk.decryption.decryptValues(inputs, { timeout: 60_000 }),
         (msg) => setStatusMsg(msg),
         { initialDelayMs: 0, intervalMs: 5_000, maxWaitMs: 90_000 }
@@ -405,19 +392,17 @@ export function ExecutionTicket({
           seriesState.refundHandle
         ),
       });
-      setStatusMsg("Settlement receipt decrypted locally.");
+      setStatusMsg("Allocation receipt revealed locally.");
     } catch (err) {
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "Failed to decrypt settlement receipt."
+        err instanceof Error ? err.message : "Failed to reveal receipt."
       );
     } finally {
       setBusy(false);
     }
   }
 
-  function renderBidActionButton(
+  function renderPrimaryCta(
     label: string,
     onExecute: () => Promise<void>,
     validAmount: boolean
@@ -428,10 +413,10 @@ export function ExecutionTicket({
           type="button"
           onClick={readiness.connectWallet}
           disabled={readiness.isConnecting}
-          className="w-full rounded-[4px] bg-[#0F172A] text-white py-2.5 px-4 text-xs font-medium hover:bg-[#1E293B] disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2"
+          className="w-full rounded-[6px] bg-[#0F172A] text-white py-3 px-4 text-xs font-medium hover:bg-[#1E293B] disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2"
         >
           <Wallet className="w-3.5 h-3.5" />
-          {readiness.isConnecting ? "Connecting Wallet..." : "Connect Wallet to Bid"}
+          {readiness.isConnecting ? "Connecting..." : "Connect Wallet"}
         </button>
       );
     }
@@ -441,24 +426,24 @@ export function ExecutionTicket({
           type="button"
           onClick={readiness.switchToBscTestnet}
           disabled={readiness.isSwitching}
-          className="w-full rounded-[4px] bg-[#0F172A] text-white py-2.5 px-4 text-xs font-medium hover:bg-[#1E293B] disabled:opacity-40 transition-colors"
+          className="w-full rounded-[6px] bg-[#0F172A] text-white py-3 px-4 text-xs font-medium hover:bg-[#1E293B] disabled:opacity-40 transition-colors"
         >
-          {readiness.isSwitching ? "Switching Network..." : "Switch to BSC Testnet (97)"}
+          {readiness.isSwitching ? "Switching..." : "Switch to BNB Testnet"}
         </button>
       );
     }
-    if (!readiness.isSettlementOperator && isOpen) {
+    if (!readiness.isSettlementOperator) {
       return (
         <button
           type="button"
           onClick={() => void readiness.handleAuthorizeOperators()}
           disabled={readiness.opBusy}
-          className="w-full rounded-[4px] bg-[#0F172A] text-white py-2.5 px-4 text-xs font-medium hover:bg-[#1E293B] disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2"
+          className="w-full rounded-[6px] bg-[#0F172A] text-white py-3 px-4 text-xs font-medium hover:bg-[#1E293B] disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2"
         >
           <KeyRound className="w-3.5 h-3.5" />
           {readiness.opBusy
-            ? "Authorizing Desk Operator..."
-            : "Step 1/2: Authorize cUSDC Operator (ERC-7984)"}
+            ? "Authorizing access..."
+            : "Authorize cUSDC Access"}
         </button>
       );
     }
@@ -466,545 +451,609 @@ export function ExecutionTicket({
       <button
         type="button"
         onClick={() => void onExecute()}
-        disabled={!isOpen || busy || !validAmount}
-        className="w-full rounded-[4px] bg-[#0F172A] text-white py-2.5 px-4 text-xs font-medium hover:bg-[#1E293B] disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2"
+        disabled={busy || !validAmount}
+        className="w-full rounded-[6px] bg-[#0F172A] text-white py-3 px-4 text-xs font-medium hover:bg-[#1E293B] disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2"
       >
         <Lock className="w-3.5 h-3.5" />
-        {busy ? "Encrypting & Submitting..." : label}
+        {busy ? "Encrypting & submitting..." : label}
       </button>
     );
   }
 
-  const tabs: Array<{ id: AuctionTicketTab; label: string }> = [
-    { id: "competitive", label: "Competitive" },
-    { id: "noncomp", label: "Non-Comp" },
-    { id: "clearing", label: "Clear & Settle" },
-  ];
-
   return (
     <div className="desk-card overflow-hidden">
-      {/* Ticket Header + Clean 3-Tab Segmented Switcher (Zero Truncation) */}
-      <div className="px-5 pt-4 pb-3 border-b border-[#E4E5EA] bg-[#FAF9F6] space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <div className="text-[10px] font-mono uppercase tracking-[0.08em] text-[#64748B]">
-              Execution Ticket · #{activeOffering.seriesId.toString()}
-            </div>
-            <div className="font-mono text-xs font-semibold text-[#0F172A] mt-0.5">
-              {activeOffering.symbol}
-            </div>
-          </div>
-          <span className={isFinalized ? "badge-verified" : "badge-sealed"}>
-            {isFinalized ? "Finalized" : activeOffering.phase}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-3 p-1 rounded-[5px] bg-[#ECECE7] gap-1">
-          {tabs.map((t) => {
-            const active = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => {
-                  setTab(t.id);
-                  setErrorMsg(null);
-                }}
-                className={`py-1.5 px-2 rounded-[4px] text-xs font-medium transition-all ${
-                  active
-                    ? "bg-white text-[#0F172A] shadow-xs"
-                    : "text-[#475569] hover:text-[#0F172A]"
-                }`}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="p-5 space-y-4">
-        {/* TAB 1: COMPETITIVE */}
-        {tab === "competitive" && (
-          <div className="space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-semibold text-[#0F172A]">
-                  Competitive Sealed Tender
-                </h3>
-                <p className="text-[11px] text-[#64748B] mt-0.5">
-                  Tick (<code className="font-mono text-[10px]">euint8</code>) and par (
-                  <code className="font-mono text-[10px]">euint64</code>) encrypted client-side in 1 ZK proof.
-                </p>
-              </div>
-              <span className="badge-sealed">
-                <Lock className="w-2.5 h-2.5" />
-                35% Cap
-              </span>
-            </div>
-
-            {!isOpen && (
-              <div className="rounded-[4px] p-3 border border-[#FDE68A] bg-[#FFFBEB] text-[11px] text-[#92400E]">
-                Series <strong>{activeOffering.symbol}</strong> is{" "}
-                <strong>{activeOffering.phase}</strong>. Select an{" "}
-                <strong>Open</strong> series on the left to submit new tenders.
-              </div>
-            )}
-
-            {/* Tick Selector */}
-            <div>
-              <label className="block text-[10px] font-mono uppercase tracking-[0.06em] text-[#64748B] mb-1.5">
-                Discount Rate Tick (Click Ladder or Choose)
-              </label>
-              <select
-                value={selectedTick}
-                onChange={(e) => onSelectTick(Number(e.target.value))}
-                disabled={!isOpen}
-                className="desk-input w-full px-3 py-2.5 font-num text-xs"
-              >
-                {Array.from({ length: NUM_TICKS }, (_, tick) => {
-                  const r =
-                    activeOffering.baseRateBps + tick * activeOffering.tickStepBps;
-                  const m = computeTickMetrics(r, activeOffering.termDays);
-                  return (
-                    <option key={tick} value={tick}>
-                      Tick {String(tick).padStart(2, "0")} · {formatBpsPct(r, 3)} — Price{" "}
-                      {formatPricePer100(m.pricePer100)} · BEY{" "}
-                      {formatMilliPct(m.investmentRateMilliPct)}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-
-            {/* Par Input + Adornments + Presets */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-[10px] font-mono uppercase tracking-[0.06em] text-[#64748B]">
-                  Par Tender Amount
-                </label>
-                <span className="font-num text-[10px] text-[#64748B]">
-                  Statutory Max: {formatUsd(activeOffering.maxCompetitiveAward, 0)}
-                </span>
-              </div>
-
-              <div className="desk-input flex items-center px-3">
-                <span className="font-num text-sm text-[#64748B] select-none">$</span>
-                <input
-                  type="text"
-                  value={compAmountStr}
-                  onChange={(e) => setCompAmountStr(e.target.value)}
-                  disabled={!isOpen}
-                  placeholder="100000"
-                  className="w-full bg-transparent px-2 py-2.5 font-num text-sm font-medium text-[#0F172A] focus:outline-none"
-                />
-                <span className="font-mono text-[10px] uppercase text-[#64748B] bg-[#FAF9F6] border border-[#E4E5EA] rounded-[3px] px-1.5 py-0.5 shrink-0">
-                  cUSDC
-                </span>
-              </div>
-
-              <div className="grid grid-cols-4 gap-1.5 mt-2">
-                {[
-                  { label: "$50k", val: "50000" },
-                  { label: "$100k", val: "100000" },
-                  { label: "$250k", val: "250000" },
-                  {
-                    label: "35% Cap",
-                    val: (activeOffering.maxCompetitiveAward / USD_UNIT).toString(),
-                  },
-                ].map((chip) => {
-                  const isMatch = compAmountStr.replace(/[,_\s$]/g, "") === chip.val;
-                  return (
-                    <button
-                      key={chip.label}
-                      type="button"
-                      onClick={() => setCompAmountStr(chip.val)}
-                      disabled={!isOpen}
-                      className={`rounded-[4px] border py-1 text-[10px] font-mono transition-colors disabled:opacity-40 ${
-                        isMatch
-                          ? "border-[#0F172A] bg-[#0F172A] text-white"
-                          : "border-[#E4E5EA] bg-[#FAF9F6] text-[#334155] hover:border-[#0F172A]"
-                      }`}
-                    >
-                      {chip.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* 35% Statutory Cap Gauge */}
-              <div className="mt-3 space-y-1">
-                <div className="flex items-center justify-between text-[10px] font-mono">
-                  <span className="text-[#64748B]">31 CFR § 356.22 Allocation Share</span>
-                  <span
-                    className={
-                      exceedsStatutoryCap
-                        ? "text-[#92400E] font-medium"
-                        : "text-[#334155]"
-                    }
-                  >
-                    {compSharePct.toFixed(1)}% / 35.0% Cap
-                  </span>
-                </div>
-                <div className="h-1.5 w-full rounded-full bg-[#E4E5EA] overflow-hidden">
-                  <div
-                    className={`h-full transition-all ${
-                      exceedsStatutoryCap ? "bg-[#D97706]" : "bg-[#065F46]"
-                    }`}
-                    style={{
-                      width: `${Math.min(100, (compSharePct / 35) * 100)}%`,
+      {/* MODE 1: OPEN AUCTION — Clean 2-Tab Order Ticket (OpenEden Style) */}
+      {isOpen && (
+        <>
+          <div className="px-5 pt-4 pb-3 border-b border-[#E4E5EA]">
+            <div className="grid grid-cols-2 p-1 rounded-[6px] bg-[#F1F5F9] gap-1">
+              {(
+                [
+                  { id: "competitive", label: "Competitive Bid" },
+                  { id: "noncomp", label: "Non-Competitive" },
+                ] as const
+              ).map((t) => {
+                const active = bidMode === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setBidMode(t.id);
+                      setErrorMsg(null);
                     }}
-                  />
-                </div>
-                {exceedsStatutoryCap && compParParsed && (
-                  <p className="text-[10px] text-[#92400E] bg-[#FFFBEB] border border-[#FDE68A] rounded-[3px] px-2 py-1.5 mt-1.5 leading-relaxed">
-                    Homomorphic whale cap preview: excess{" "}
-                    <span className="font-num font-semibold">
-                      {formatUsd(compParParsed - activeOffering.maxCompetitiveAward, 2)}
-                    </span>{" "}
-                    is silently capped via <code className="font-mono">FHE.min</code> and refunded in{" "}
-                    <code className="font-mono">cUSDC</code> without reverting or leaking bid size.
-                  </p>
-                )}
-              </div>
+                    className={`py-2 px-3 rounded-[4px] text-xs font-medium transition-colors ${
+                      active
+                        ? "bg-white text-[#0F172A] shadow-xs"
+                        : "text-[#64748B] hover:text-[#0F172A]"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
             </div>
-
-            {/* Stripe-Style Financial + Privacy Receipt */}
-            <div className="desk-subcard divide-y divide-[#E4E5EA] text-xs">
-              <div className="p-3.5 space-y-1.5">
-                <div className="flex justify-between">
-                  <span className="text-[#64748B]">Selected Rate · Price / $100</span>
-                  <span className="font-num font-medium text-[#0F172A]">
-                    {formatBpsPct(tickRateBps, 3)} · {formatPricePer100(tickMetrics.pricePer100)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#64748B]">Est. Cash at Selected Tick</span>
-                  <span className="font-num font-semibold text-[#0F172A]">
-                    {effectiveCompPar
-                      ? formatUsd(
-                          computeEstimatedCashCost(effectiveCompPar, tickMetrics.pricePer100),
-                          2
-                        )
-                      : "—"}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#64748B]">Max Par Escrowed (1:1)</span>
-                  <span className="font-num text-[#334155]">
-                    {effectiveCompPar ? formatUsd(effectiveCompPar, 2) : "—"}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#64748B]">Implied Discount Refund</span>
-                  <span className="font-num font-medium text-[#065F46]">
-                    {effectiveCompPar
-                      ? formatUsd(
-                          effectiveCompPar -
-                            computeEstimatedCashCost(effectiveCompPar, tickMetrics.pricePer100),
-                          2
-                        )
-                      : "—"}
-                  </span>
-                </div>
-              </div>
-
-              <div className="px-3.5 py-2.5 bg-white/60 flex items-center justify-between gap-2 text-[10px] font-mono text-[#64748B]">
-                <span className="inline-flex items-center gap-1.5 text-[#334155]">
-                  <EyeOff className="w-3 h-3 text-[#92400E]" />
-                  Public chain sees: <strong className="font-medium">euint8 + euint64</strong>
-                </span>
-                <span>ACL: You + Auditor</span>
-              </div>
-            </div>
-
-            {renderBidActionButton(
-              "Encrypt & Submit Competitive Tender",
-              handleSubmitCompetitive,
-              Boolean(compParParsed && compParParsed > 0n)
-            )}
           </div>
-        )}
 
-        {/* TAB 2: NON-COMPETITIVE */}
-        {tab === "noncomp" && (
-          <div className="space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-semibold text-[#0F172A]">
-                  Non-Competitive Tender
-                </h3>
-                <p className="text-[11px] text-[#64748B] mt-0.5">
-                  Priority allocation under 31 CFR § 356.20(a)(1) at the uniform clearing rate.
-                </p>
-              </div>
-              <span className="badge-neutral">Priority Fill</span>
-            </div>
+          <div className="p-5 space-y-4">
+            {bidMode === "competitive" ? (
+              <>
+                {/* Selected Rate Stepper (Replaces Redundant 16-Option Dropdown) */}
+                <div className="rounded-[6px] border border-[#E4E5EA] bg-[#FAF9F6] px-4 py-3 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[11px] font-medium text-[#64748B]">
+                      Selected discount rate
+                    </div>
+                    <div className="flex items-baseline gap-2 mt-0.5">
+                      <span className="font-num text-xl font-semibold text-[#0F172A]">
+                        {formatBpsPct(tickRateBps, 3)}
+                      </span>
+                      <span className="text-[11px] text-[#64748B]">
+                        Tick {String(selectedTick).padStart(2, "0")}
+                      </span>
+                    </div>
+                    <div className="font-num text-[11px] text-[#64748B] mt-0.5">
+                      Price ${formatPricePer100(tickMetrics.pricePer100)} ·{" "}
+                      {formatMilliPct(tickMetrics.investmentRateMilliPct)} BEY
+                    </div>
+                  </div>
 
-            {!isOpen && (
-              <div className="rounded-[4px] p-3 border border-[#FDE68A] bg-[#FFFBEB] text-[11px] text-[#92400E]">
-                Series <strong>{activeOffering.symbol}</strong> is{" "}
-                <strong>{activeOffering.phase}</strong>. Select an{" "}
-                <strong>Open</strong> series to submit non-competitive tenders.
-              </div>
-            )}
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-[10px] font-mono uppercase tracking-[0.06em] text-[#64748B]">
-                  Par Tender Amount
-                </label>
-                <span className="font-num text-[10px] text-[#64748B]">
-                  Bidder Cap: {formatUsd(activeOffering.nonCompCapPerUser, 0)}
-                </span>
-              </div>
-
-              <div className="desk-input flex items-center px-3">
-                <span className="font-num text-sm text-[#64748B] select-none">$</span>
-                <input
-                  type="text"
-                  value={nonCompAmountStr}
-                  onChange={(e) => setNonCompAmountStr(e.target.value)}
-                  disabled={!isOpen}
-                  placeholder="50000"
-                  className="w-full bg-transparent px-2 py-2.5 font-num text-sm font-medium text-[#0F172A] focus:outline-none"
-                />
-                <span className="font-mono text-[10px] uppercase text-[#64748B] bg-[#FAF9F6] border border-[#E4E5EA] rounded-[3px] px-1.5 py-0.5 shrink-0">
-                  cUSDC
-                </span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-1.5 mt-2">
-                {["25000", "50000", "100000"].map((v) => {
-                  const isMatch = nonCompAmountStr.replace(/[,_\s$]/g, "") === v;
-                  return (
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
-                      key={v}
                       type="button"
-                      onClick={() => setNonCompAmountStr(v)}
-                      disabled={!isOpen}
-                      className={`rounded-[4px] border py-1 text-[10px] font-mono transition-colors disabled:opacity-40 ${
-                        isMatch
-                          ? "border-[#0F172A] bg-[#0F172A] text-white"
-                          : "border-[#E4E5EA] bg-[#FAF9F6] text-[#334155] hover:border-[#0F172A]"
-                      }`}
+                      onClick={() => onSelectTick(Math.max(0, selectedTick - 1))}
+                      disabled={selectedTick <= 0}
+                      className="h-8 w-8 rounded-[6px] border border-[#CBD5E1] bg-white text-[#0F172A] inline-flex items-center justify-center hover:border-[#0F172A] disabled:opacity-35 transition-colors"
+                      title="Decrease rate by 5 bps"
+                      aria-label="Decrease rate"
                     >
-                      ${Number(v) / 1000}k
+                      <Minus className="w-3.5 h-3.5" />
                     </button>
-                  );
-                })}
-              </div>
-            </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSelectTick(Math.min(NUM_TICKS - 1, selectedTick + 1))
+                      }
+                      disabled={selectedTick >= NUM_TICKS - 1}
+                      className="h-8 w-8 rounded-[6px] border border-[#CBD5E1] bg-white text-[#0F172A] inline-flex items-center justify-center hover:border-[#0F172A] disabled:opacity-35 transition-colors"
+                      title="Increase rate by 5 bps"
+                      aria-label="Increase rate"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
 
-            <div className="desk-subcard divide-y divide-[#E4E5EA] text-[11px] text-[#475569]">
-              <div className="p-3.5 leading-relaxed">
-                Non-competitive tenders encrypt only par size (
-                <code className="font-mono text-[10px]">euint64</code>) and clear ahead
-                of competitive bids at the single stop-out yield. Excess above{" "}
-                <span className="font-num font-medium text-[#0F172A]">
-                  {formatUsd(activeOffering.nonCompCapPerUser, 0)}
-                </span>{" "}
-                is refunded homomorphically.
-              </div>
-              <div className="px-3.5 py-2.5 bg-white/60 flex items-center justify-between text-[10px] font-mono text-[#64748B]">
-                <span className="inline-flex items-center gap-1.5 text-[#334155]">
-                  <EyeOff className="w-3 h-3 text-[#92400E]" />
-                  Public chain sees: <strong className="font-medium">euint64 only</strong>
-                </span>
-                <span>ACL: You + Auditor</span>
-              </div>
-            </div>
+                {/* Amount Input */}
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-medium text-[#475569]">
+                      Tender amount (par)
+                    </label>
+                    <span className="text-[11px] text-[#64748B]">
+                      35% limit:{" "}
+                      <span className="font-num">
+                        {formatUsd(activeOffering.maxCompetitiveAward, 0)}
+                      </span>
+                    </span>
+                  </div>
 
-            {renderBidActionButton(
-              "Encrypt & Submit Non-Comp Tender",
-              handleSubmitNonComp,
-              Boolean(nonCompParParsed && nonCompParParsed > 0n)
+                  <div className="desk-input flex items-center px-3.5">
+                    <span className="font-num text-base text-[#64748B] select-none">
+                      $
+                    </span>
+                    <input
+                      type="text"
+                      value={compAmountStr}
+                      onChange={(e) => setCompAmountStr(e.target.value)}
+                      placeholder="100000"
+                      className="w-full bg-transparent px-2 py-3 font-num text-base font-medium text-[#0F172A] focus:outline-none"
+                    />
+                    <span className="text-xs font-medium text-[#475569] bg-[#F1F5F9] rounded-full px-2.5 py-1 shrink-0">
+                      cUSDC
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-1.5 mt-2">
+                    {[
+                      { label: "$50k", val: "50000" },
+                      { label: "$100k", val: "100000" },
+                      { label: "$250k", val: "250000" },
+                      {
+                        label: "Max 35%",
+                        val: (activeOffering.maxCompetitiveAward / USD_UNIT).toString(),
+                      },
+                    ].map((chip) => {
+                      const active =
+                        compAmountStr.replace(/[,_\s$]/g, "") === chip.val;
+                      return (
+                        <button
+                          key={chip.label}
+                          type="button"
+                          onClick={() => setCompAmountStr(chip.val)}
+                          className={`rounded-[5px] border py-1.5 text-[11px] font-medium transition-colors ${
+                            active
+                              ? "border-[#0F172A] bg-[#0F172A] text-white"
+                              : "border-[#E4E5EA] bg-[#FAF9F6] text-[#475569] hover:border-[#94A3B8] hover:text-[#0F172A]"
+                          }`}
+                        >
+                          {chip.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Subtle Allocation Share Meter */}
+                  <div className="mt-3 space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-[#64748B]">Share of offering</span>
+                      <span
+                        className={`font-num font-medium ${
+                          exceedsStatutoryCap ? "text-[#92400E]" : "text-[#334155]"
+                        }`}
+                      >
+                        {compSharePct.toFixed(1)}% / 35.0% cap
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-[#E4E5EA] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          exceedsStatutoryCap ? "bg-[#D97706]" : "bg-[#065F46]"
+                        }`}
+                        style={{
+                          width: `${Math.min(100, (compSharePct / 35) * 100)}%`,
+                        }}
+                      />
+                    </div>
+                    {exceedsStatutoryCap && compParParsed && (
+                      <p className="text-[11px] text-[#92400E] bg-[#FFFBEB] border border-[#FDE68A] rounded-[5px] px-3 py-2 leading-relaxed">
+                        Orders above 35% are silently capped on-chain; the excess{" "}
+                        <span className="font-num font-semibold">
+                          {formatUsd(compParParsed - activeOffering.maxCompetitiveAward, 2)}
+                        </span>{" "}
+                        is refunded immediately without exposing bid size.
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Clean 3-Line Financial Summary */}
+                <div className="pt-3 border-t border-[#E4E5EA] space-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-[#64748B]">Estimated purchase cash</span>
+                    <span className="font-num font-semibold text-[#0F172A]">
+                      {effectiveCompPar
+                        ? formatUsd(
+                            computeEstimatedCashCost(
+                              effectiveCompPar,
+                              tickMetrics.pricePer100
+                            ),
+                            2
+                          )
+                        : "—"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#64748B]">Par escrowed (1:1)</span>
+                    <span className="font-num text-[#334155]">
+                      {effectiveCompPar ? formatUsd(effectiveCompPar, 2) : "—"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#64748B]">Est. discount refund</span>
+                    <span className="font-num font-medium text-[#065F46]">
+                      {effectiveCompPar
+                        ? formatUsd(
+                            effectiveCompPar -
+                              computeEstimatedCashCost(
+                                effectiveCompPar,
+                                tickMetrics.pricePer100
+                              ),
+                            2
+                          )
+                        : "—"}
+                    </span>
+                  </div>
+                </div>
+
+                {renderPrimaryCta(
+                  "Submit Sealed Tender",
+                  handleSubmitCompetitive,
+                  Boolean(compParParsed && compParParsed > 0n)
+                )}
+              </>
+            ) : (
+              <>
+                <p className="text-xs text-[#64748B] leading-relaxed">
+                  Priority fill under US Treasury rules at the final single clearing
+                  rate — no rate selection required.
+                </p>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-medium text-[#475569]">
+                      Tender amount (par)
+                    </label>
+                    <span className="text-[11px] text-[#64748B]">
+                      Per-bidder cap:{" "}
+                      <span className="font-num">
+                        {formatUsd(activeOffering.nonCompCapPerUser, 0)}
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="desk-input flex items-center px-3.5">
+                    <span className="font-num text-base text-[#64748B] select-none">
+                      $
+                    </span>
+                    <input
+                      type="text"
+                      value={nonCompAmountStr}
+                      onChange={(e) => setNonCompAmountStr(e.target.value)}
+                      placeholder="50000"
+                      className="w-full bg-transparent px-2 py-3 font-num text-base font-medium text-[#0F172A] focus:outline-none"
+                    />
+                    <span className="text-xs font-medium text-[#475569] bg-[#F1F5F9] rounded-full px-2.5 py-1 shrink-0">
+                      cUSDC
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5 mt-2">
+                    {["25000", "50000", "100000"].map((v) => {
+                      const active =
+                        nonCompAmountStr.replace(/[,_\s$]/g, "") === v;
+                      return (
+                        <button
+                          key={v}
+                          type="button"
+                          onClick={() => setNonCompAmountStr(v)}
+                          className={`rounded-[5px] border py-1.5 text-[11px] font-medium transition-colors ${
+                            active
+                              ? "border-[#0F172A] bg-[#0F172A] text-white"
+                              : "border-[#E4E5EA] bg-[#FAF9F6] text-[#475569] hover:border-[#94A3B8] hover:text-[#0F172A]"
+                          }`}
+                        >
+                          ${Number(v) / 1000}k
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-[#E4E5EA] space-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-[#64748B]">Execution price</span>
+                    <span className="font-medium text-[#0F172A]">
+                      Single clearing rate
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#64748B]">Allocation priority</span>
+                    <span className="font-medium text-[#065F46]">
+                      Filled before competitive bids
+                    </span>
+                  </div>
+                </div>
+
+                {renderPrimaryCta(
+                  "Submit Non-Competitive Tender",
+                  handleSubmitNonComp,
+                  Boolean(nonCompParParsed && nonCompParParsed > 0n)
+                )}
+              </>
             )}
-          </div>
-        )}
 
-        {/* TAB 3: CLEARING & SETTLEMENT */}
-        {tab === "clearing" && (
-          <div className="space-y-4">
-            <div>
-              <h3 className="text-sm font-semibold text-[#0F172A]">
-                3-Step KMS Clearing &amp; Uniform Settlement
-              </h3>
-              <p className="text-[11px] text-[#64748B] mt-0.5">
-                Self-relaying decryption of 17 aggregate handles only. Individual bids stay sealed forever.
-              </p>
-            </div>
-
-            <div className="border border-[#E4E5EA] rounded-[4px] divide-y divide-[#E4E5EA] bg-white">
-              <div className="p-3.5 flex items-center justify-between gap-2">
-                <div>
-                  <div className="font-mono text-[10px] uppercase text-[#64748B]">
-                    Step 1 · Mark Aggregates Decryptable
-                  </div>
-                  <div className="text-xs text-[#0F172A] mt-0.5">
-                    {isOpen
-                      ? canRequestReveal
-                        ? "Ready to close & request reveal"
-                        : `Closes ${formatUtcDate(activeOffering.closeTimestamp)}`
-                      : "Completed (17 handles marked)"}
-                  </div>
-                </div>
-                {isOpen ? (
-                  <button
-                    type="button"
-                    onClick={() => void handleRequestReveal()}
-                    disabled={!readiness.onBscTestnet || !canRequestReveal || busy}
-                    className="rounded-[4px] text-[11px] font-medium bg-[#0F172A] text-white px-3 py-1.5 hover:bg-[#1E293B] disabled:opacity-40 shrink-0"
-                  >
-                    Request Reveal
-                  </button>
-                ) : (
-                  <CheckCircle2 className="w-4 h-4 text-[#065F46] shrink-0" />
-                )}
-              </div>
-
-              <div className="p-3.5 flex items-center justify-between gap-2">
-                <div>
-                  <div className="font-mono text-[10px] uppercase text-[#64748B]">
-                    Step 2 + 3 · KMS Proof &amp; Finalize
-                  </div>
-                  <div className="text-xs text-[#0F172A] mt-0.5">
-                    {isFinalized
-                      ? "Verified via FHE.checkSignatures"
-                      : isRevealPending
-                      ? "Awaiting Relayer proof + on-chain finalize"
-                      : "Pending Step 1"}
-                  </div>
-                </div>
-                {isFinalized ? (
-                  <CheckCircle2 className="w-4 h-4 text-[#065F46] shrink-0" />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => void handleFinalizeClearing()}
-                    disabled={!readiness.onBscTestnet || !isRevealPending || busy}
-                    className="rounded-[4px] text-[11px] font-medium bg-[#065F46] text-white px-3 py-1.5 hover:bg-[#047857] disabled:opacity-40 shrink-0"
-                  >
-                    Fetch &amp; Finalize
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="desk-subcard p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#0F172A]">
-                  Your Uniform Settlement Receipt
+            {/* Quiet Privacy Reassurance + Toggleable Technical Specs */}
+            <div className="pt-2 border-t border-[#E4E5EA] space-y-2">
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[#64748B]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Lock className="w-3 h-3 text-[#065F46]" />
+                  Rate &amp; size encrypted locally before sending
                 </span>
-                <span
-                  className={
-                    seriesState?.settled
-                      ? "badge-verified"
-                      : seriesState?.hasParticipated
-                      ? "badge-sealed"
-                      : "badge-neutral"
-                  }
-                >
-                  {seriesState?.settled
-                    ? "Settled"
-                    : seriesState?.hasParticipated
-                    ? "Ready to Settle"
-                    : "No Bid"}
-                </span>
-              </div>
-
-              {!seriesState?.settled ? (
                 <button
                   type="button"
-                  onClick={() => void handleSettleTender()}
-                  disabled={
-                    !readiness.onBscTestnet ||
-                    !isFinalized ||
-                    !seriesState?.hasParticipated ||
-                    busy
-                  }
-                  className="w-full rounded-[4px] bg-[#0F172A] text-white py-2.5 px-3 text-xs font-medium hover:bg-[#1E293B] disabled:opacity-40"
+                  onClick={() => setShowSpecs((s) => !s)}
+                  className="inline-flex items-center gap-1 text-[#475569] hover:text-[#0F172A] font-medium shrink-0"
                 >
-                  Settle Tender (Uniform cBOND + cUSDC Call Graph)
+                  <Info className="w-3 h-3" />
+                  Specs
                 </button>
-              ) : (
-                <div className="space-y-2.5 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-[#64748B]">
-                      Allocation ({activeOffering.symbol})
-                    </span>
-                    <span className="font-num font-semibold text-[#0F172A]">
-                      {decryptedReceipt
-                        ? `${formatUsd(decryptedReceipt.wonPar, 6)} cBOND`
-                        : formatHandle(seriesState.wonParHandle)}
+              </div>
+
+              {showSpecs && (
+                <div className="rounded-[5px] bg-[#FAF9F6] border border-[#E4E5EA] p-3 text-[11px] text-[#475569] space-y-1">
+                  <div>
+                    Protocol: <strong className="text-[#0F172A]">Zama FHEVM v0.14 + ERC-7984</strong>
+                  </div>
+                  <div>
+                    Ciphertext types:{" "}
+                    <span className="font-num text-[#0F172A]">
+                      {bidMode === "competitive"
+                        ? "euint8 tick + euint64 par (1 ZK proof)"
+                        : "euint64 par (1 ZK proof)"}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#64748B]">Discount / Losing Refund</span>
-                    <span className="font-num font-semibold text-[#065F46]">
-                      {decryptedReceipt
-                        ? `${formatUsd(decryptedReceipt.refund, 6)} cUSDC`
-                        : formatHandle(seriesState.refundHandle)}
-                    </span>
+                  <div>
+                    Access control: Bidder &amp; designated compliance auditor only
                   </div>
+                </div>
+              )}
+
+              {/* Keeper / Owner Early Close Access (hidden from regular bidders!) */}
+              {canRequestReveal && (
+                <div className="pt-1">
                   <button
                     type="button"
-                    onClick={() => void handleDecryptReceipt()}
-                    disabled={!readiness.onBscTestnet || busy}
-                    className="w-full rounded-[4px] mt-1 border border-[#065F46] bg-white text-[#065F46] py-2 text-[11px] font-medium hover:bg-[#ECFDF5] inline-flex items-center justify-center gap-1.5"
+                    onClick={() => setShowAdminClose((v) => !v)}
+                    className="w-full flex items-center justify-between text-[11px] text-[#64748B] hover:text-[#0F172A] py-1"
                   >
-                    <Unlock className="w-3 h-3" />
-                    {readiness.hasPermit
-                      ? "Decrypt Settlement Receipt"
-                      : "Sign Permit & Decrypt Receipt"}
+                    <span>Auction administration</span>
+                    {showAdminClose ? (
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    )}
                   </button>
+                  {showAdminClose && (
+                    <div className="mt-1.5 rounded-[5px] border border-[#E4E5EA] bg-[#FAF9F6] p-3 space-y-2">
+                      <p className="text-[11px] text-[#64748B]">
+                        {nowSec >= activeOffering.closeTimestamp
+                          ? "Bidding window has ended. Trigger aggregate clearing."
+                          : "Issuer early close available to begin KMS aggregate clearing."}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => void handleRequestReveal()}
+                        disabled={!readiness.onBscTestnet || busy}
+                        className="w-full rounded-[5px] border border-[#0F172A] bg-white text-[#0F172A] py-1.5 text-xs font-medium hover:bg-[#0F172A] hover:text-white disabled:opacity-40 transition-colors"
+                      >
+                        Close &amp; Trigger Clearing
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
+          </div>
+        </>
+      )}
 
-            {isFinalized && (
+      {/* MODE 2: REVEAL PENDING — Focused KMS Verification Ticket */}
+      {isRevealPending && (
+        <div className="p-5 space-y-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-[#0F172A]">
+                Auction clearing verification
+              </h3>
+              <p className="text-xs text-[#64748B] mt-0.5">
+                Aggregate demand totals are awaiting threshold decryption proof.
+              </p>
+            </div>
+            <span className="badge-neutral">Pending</span>
+          </div>
+
+          <div className="rounded-[6px] border border-[#E4E5EA] divide-y divide-[#E4E5EA]">
+            <div className="p-3.5 flex items-center justify-between text-xs">
+              <span className="text-[#0F172A] font-medium">
+                1. Bidding window closed
+              </span>
+              <CheckCircle2 className="w-4 h-4 text-[#065F46]" />
+            </div>
+            <div className="p-3.5 flex items-center justify-between text-xs">
+              <span className="text-[#64748B]">
+                2. KMS signature verification
+              </span>
+              <span className="badge-sealed">Ready</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void handleFinalizeClearing()}
+            disabled={!readiness.onBscTestnet || busy}
+            className="w-full rounded-[6px] bg-[#065F46] text-white py-3 px-4 text-xs font-medium hover:bg-[#047857] disabled:opacity-40 transition-colors"
+          >
+            {busy
+              ? "Verifying KMS signatures..."
+              : "Verify KMS Signatures & Finalize"}
+          </button>
+        </div>
+      )}
+
+      {/* MODE 3: FINALIZED — Focused Allocation & Settlement Ticket */}
+      {isFinalized && (
+        <div className="p-5 space-y-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-[#0F172A]">
+                Allocation &amp; settlement
+              </h3>
+              <p className="text-xs text-[#64748B] mt-0.5">
+                Settled at uniform single price ·{" "}
+                <span className="font-num">{formatUtcDate(activeOffering.closeTimestamp)}</span>
+              </p>
+            </div>
+            <span className="badge-verified">
+              <ShieldCheck className="w-3 h-3" />
+              Finalized
+            </span>
+          </div>
+
+          {/* Cleared Terms Summary */}
+          <div className="rounded-[6px] bg-[#FAF9F6] border border-[#E4E5EA] p-4 space-y-2 text-xs">
+            <div className="flex justify-between">
+              <span className="text-[#64748B]">High rate (stop-out)</span>
+              <span className="font-num font-semibold text-[#065F46]">
+                {formatBpsPct(res.highRateBps, 3)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#64748B]">Issue price / $100</span>
+              <span className="font-num font-medium text-[#0F172A]">
+                ${formatPricePer100(res.pricePer100)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#64748B]">Allotted at high</span>
+              <span className="font-num text-[#0F172A]">
+                {formatBpsPct(res.allottedAtHighBps, 2)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[#64748B]">365d investment rate</span>
+              <span className="font-num text-[#0F172A]">
+                {formatMilliPct(res.investmentRateMilliPct)}
+              </span>
+            </div>
+          </div>
+
+          {/* Personal Settlement Status */}
+          <div className="rounded-[6px] border border-[#E4E5EA] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-[#0F172A]">
+                Your position
+              </span>
+              <span
+                className={
+                  seriesState?.settled
+                    ? "badge-verified"
+                    : seriesState?.hasParticipated
+                    ? "badge-sealed"
+                    : "badge-neutral"
+                }
+              >
+                {seriesState?.settled
+                  ? "Settled"
+                  : seriesState?.hasParticipated
+                  ? "Ready to settle"
+                  : readiness.isConnected
+                  ? "No tender"
+                  : "Connect wallet"}
+              </span>
+            </div>
+
+            {!readiness.isConnected ? (
               <button
                 type="button"
-                onClick={() => onOpenRepoForSeries(activeOffering.seriesId)}
-                className="w-full rounded-[4px] border border-[#E4E5EA] bg-[#FAF9F6] hover:border-[#0F172A] py-2.5 px-3 text-xs font-medium text-[#0F172A] transition-colors inline-flex items-center justify-between"
+                onClick={readiness.connectWallet}
+                className="w-full rounded-[6px] bg-[#0F172A] text-white py-2.5 text-xs font-medium hover:bg-[#1E293B] inline-flex items-center justify-center gap-2"
               >
-                <span className="inline-flex items-center gap-2">
-                  <Landmark className="w-3.5 h-3.5 text-[#065F46]" />
-                  Finance settled {activeOffering.symbol} in Overnight Repo
-                </span>
-                <ArrowRight className="w-3.5 h-3.5 text-[#64748B]" />
+                <Wallet className="w-3.5 h-3.5" />
+                Connect Wallet to Check Allocation
               </button>
-            )}
-          </div>
-        )}
-
-        {/* Action Feedback Bar */}
-        {(statusMsg || errorMsg) && (
-          <div
-            className={`rounded-[4px] p-3 border text-[11px] font-mono space-y-1 ${
-              errorMsg
-                ? "bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]"
-                : "bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]"
-            }`}
-          >
-            <div className="flex items-start gap-1.5 break-words">
-              {errorMsg && <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" />}
-              <span>{errorMsg || statusMsg}</span>
-            </div>
-            {lastTxHash && (
-              <a
-                href={bscScanTx(lastTxHash)}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 underline"
+            ) : !seriesState?.settled ? (
+              <button
+                type="button"
+                onClick={() => void handleSettleTender()}
+                disabled={
+                  !readiness.onBscTestnet || !seriesState?.hasParticipated || busy
+                }
+                className="w-full rounded-[6px] bg-[#0F172A] text-white py-2.5 text-xs font-medium hover:bg-[#1E293B] disabled:opacity-40"
               >
-                View on BscScan Testnet
-                <ExternalLink className="w-3 h-3" />
-              </a>
+                {seriesState?.hasParticipated
+                  ? busy
+                    ? "Settling allocation..."
+                    : "Settle Allocation & Refund"
+                  : "No tender submitted for this series"}
+              </button>
+            ) : (
+              <div className="space-y-2.5 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-[#64748B]">
+                    Allocation ({activeOffering.symbol})
+                  </span>
+                  <span className="font-num font-semibold text-[#0F172A]">
+                    {decryptedReceipt
+                      ? formatUsd(decryptedReceipt.wonPar, 2)
+                      : "Sealed"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#64748B]">Discount / excess refund</span>
+                  <span className="font-num font-semibold text-[#065F46]">
+                    {decryptedReceipt
+                      ? `${formatUsd(decryptedReceipt.refund, 2)} cUSDC`
+                      : "Sealed"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleDecryptReceipt()}
+                  disabled={!readiness.onBscTestnet || busy}
+                  className="w-full rounded-[6px] border border-[#065F46] bg-white text-[#065F46] py-2 text-xs font-medium hover:bg-[#ECFDF5] inline-flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Unlock className="w-3.5 h-3.5" />
+                  {busy
+                    ? "Revealing..."
+                    : readiness.hasPermit
+                    ? "Reveal Allocation Receipt"
+                    : "Permit & Reveal Allocation"}
+                </button>
+              </div>
             )}
           </div>
-        )}
-      </div>
+
+          <button
+            type="button"
+            onClick={() => onOpenRepoForSeries(activeOffering.seriesId)}
+            className="w-full rounded-[6px] border border-[#CBD5E1] bg-white hover:border-[#0F172A] py-2.5 px-4 text-xs font-medium text-[#0F172A] transition-colors inline-flex items-center justify-between"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Landmark className="w-3.5 h-3.5 text-[#065F46]" />
+              Finance position in Overnight Repo
+            </span>
+            <ArrowRight className="w-3.5 h-3.5 text-[#64748B]" />
+          </button>
+        </div>
+      )}
+
+      {/* Action Feedback Bar */}
+      {(statusMsg || errorMsg) && (
+        <div
+          className={`mx-5 mb-5 rounded-[6px] p-3 border text-xs space-y-1 ${
+            errorMsg
+              ? "bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]"
+              : "bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]"
+          }`}
+        >
+          <div className="flex items-start gap-1.5 break-words">
+            {errorMsg && <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />}
+            <span>{errorMsg || statusMsg}</span>
+          </div>
+          {lastTxHash && (
+            <a
+              href={bscScanTx(lastTxHash)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 underline font-medium"
+            >
+              View on BscScan
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          )}
+        </div>
+      )}
     </div>
   );
 }
