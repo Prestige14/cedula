@@ -1,11 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  ExternalLink,
-  Plus,
-  Scale,
-  ShieldCheck,
-  Wallet,
-} from "lucide-react";
+import { ChevronDown, ExternalLink, Plus, Wallet } from "lucide-react";
 import { useZamaSDK } from "@zama-fhe/react-sdk";
 import type { Address, Hex } from "viem";
 import { usePublicClient } from "wagmi";
@@ -36,36 +30,22 @@ interface AuditAndIssuerViewProps {
   onOpenIssuerModal: () => void;
 }
 
-const CONFIDENTIALITY_MATRIX = [
+const PRIVACY_GUARANTEES = [
   {
-    field: "Competitive yield tick & par size",
-    onChain: "Encrypted (euint8 + euint64)",
-    postClearing: "Encrypted forever",
-    decryptors: "Bidder + auditor",
+    item: "Bid rate & amount",
+    detail: "Encrypted permanently; visible only to the bidder and designated auditor.",
   },
   {
-    field: "35% statutory cap enforcement",
-    onChain: "Homomorphic FHE.min",
-    postClearing: "Flag sealed",
-    decryptors: "Bidder + auditor",
+    item: "35% bidder cap",
+    detail: "Enforced privately on-chain without exposing the bidder's order size.",
   },
   {
-    field: "16-tick aggregate demand & non-comp",
-    onChain: "17 encrypted accumulators",
-    postClearing: "KMS proof (FHE.checkSignatures)",
-    decryptors: "Public results sheet",
+    item: "Clearing results",
+    detail: "Only aggregate demand totals are verified publicly at auction close.",
   },
   {
-    field: "Settlement (cBOND + refund)",
-    onChain: "Uniform call graph (ERC-7984)",
-    postClearing: "No win/loss leak",
-    decryptors: "Bidder only",
-  },
-  {
-    field: "Overnight repo collateral & cash",
-    onChain: "ERC-7984 ciphertext escrow",
-    postClearing: "Encrypted lifecycle",
-    decryptors: "Borrower only",
+    item: "Settlement & financing",
+    detail: "Note balances, refunds, and overnight collateral stay encrypted.",
   },
 ];
 
@@ -107,15 +87,15 @@ export function AuditAndIssuerView({
 
   if (!activeOffering) {
     return (
-      <div className="desk-card p-10 text-center text-xs text-[#64748B]">
-        No offering loaded for transparency review.
+      <div className="py-12 text-sm text-[#64748B]">
+        No offering loaded for compliance review.
       </div>
     );
   }
 
   async function handleAuditorDecrypt() {
     if (!publicClient || !/^0x[0-9a-fA-F]{40}$/.test(auditTarget.trim())) {
-      setAuditError("Enter a valid dealer EVM address.");
+      setAuditError("Enter a valid wallet address.");
       return;
     }
     const target = auditTarget.trim() as Address;
@@ -172,7 +152,7 @@ export function AuditAndIssuerView({
       }
 
       const clearMap = await withRelayerBackoff(
-        "Decrypting dealer compliance record",
+        "Verifying bidder compliance record",
         () => sdk.decryption.decryptValues(inputs, { timeout: 60_000 }),
         (msg) => setStatusMsg(msg),
         { initialDelayMs: 0, intervalMs: 5_000, maxWaitMs: 60_000 }
@@ -186,11 +166,11 @@ export function AuditAndIssuerView({
         wonPar: lookupClearBigInt(rec, settlement[0]),
         refund: lookupClearBigInt(rec, settlement[1]),
       });
-      setStatusMsg("Compliance record verified via selective FHE.allow ACL.");
+      setStatusMsg("Compliance record verified.");
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setAuditError(
-        `Access denied: ${msg}. Only the bidder or designated auditor (${formatAddress(activeOffering!.auditor)}) can decrypt this record.`
+        `Access denied (${msg}). Only the bidder or designated auditor (${formatAddress(activeOffering!.auditor)}) can view this record.`
       );
     } finally {
       setBusy(false);
@@ -204,44 +184,40 @@ export function AuditAndIssuerView({
       : 0;
 
   return (
-    <div className="space-y-5">
-      {/* Clean Page Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-10">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-[#E5E7EB]">
         <div>
-          <h1 className="font-serif text-[26px] font-semibold text-[#0F172A] leading-tight">
-            Transparency &amp; Audit
+          <h1 className="font-serif text-[32px] sm:text-[36px] font-medium text-[#0F172A] leading-tight">
+            Compliance &amp; Privacy
           </h1>
-          <p className="text-xs text-[#64748B] mt-1">
-            Selective regulatory disclosure, cryptographic architecture, and verified BSC Testnet proofs.
+          <p className="text-[15px] text-[#475569] mt-2">
+            Selective regulatory verification without exposing private dealer bids.
           </p>
         </div>
 
         <button
           type="button"
           onClick={onOpenIssuerModal}
-          className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#CBD5E1] bg-white px-3.5 py-2 text-xs font-medium text-[#0F172A] hover:border-[#0F172A] transition-colors"
+          className="inline-flex items-center gap-2 rounded-lg border border-[#CBD5E1] bg-white h-10 px-4 text-sm font-medium text-[#0F172A] hover:border-[#162B4D] transition-colors"
         >
-          <Plus className="w-3.5 h-3.5" />
-          {isOwner ? "New Issuance" : "Launch Demo Series (Issuer)"}
+          <Plus className="w-4 h-4" />
+          {isOwner ? "New Issuance" : "Launch Demo Series"}
         </button>
       </div>
 
-      {/* Balanced 2-Column Institutional Disclosure Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left 6/12: Compliance Auditor Console */}
-        <div className="lg:col-span-6 desk-card overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#E4E5EA] flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Scale className="w-4 h-4 text-[#065F46]" />
-              <h2 className="text-sm font-semibold text-[#0F172A]">
-                Compliance auditor console
-              </h2>
-            </div>
-
+      {/* Balanced Open 2-Column Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+        {/* Left: Selective Disclosure Verification */}
+        <div className="lg:col-span-6 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-[18px] font-semibold text-[#0F172A]">
+              Selective Disclosure Verification
+            </h2>
             <select
               value={activeOffering.seriesId.toString()}
               onChange={(e) => onSelectSeries(BigInt(e.target.value))}
-              className="desk-input px-2.5 py-1.5 text-xs"
+              className="field-input px-3 h-9 text-sm"
             >
               {offerings.map((off) => (
                 <option key={off.seriesId.toString()} value={off.seriesId.toString()}>
@@ -251,249 +227,226 @@ export function AuditAndIssuerView({
             </select>
           </div>
 
-          <div className="p-5 space-y-4">
-            <p className="text-xs text-[#64748B] leading-relaxed">
-              Every bid grants selective ACL access via{" "}
-              <code className="font-mono text-[11px] bg-[#FAF9F6] border border-[#E4E5EA] px-1 py-0.5 rounded-[3px] text-[#0F172A]">
-                FHE.allow(handle, auditor)
-              </code>
-              . Authorized auditors verify 35% concentration cap compliance without
-              revealing order books to rival dealers.
-            </p>
+          <p className="text-sm text-[#475569] leading-relaxed">
+            Each bid grants read permission solely to the bidder and the offering&apos;s designated auditor. Auditors can confirm concentration limits without exposing the order book to competing institutions.
+          </p>
 
-            <div className="grid grid-cols-2 border border-[#E4E5EA] rounded-[6px] divide-x divide-[#E4E5EA] bg-[#FAF9F6]/60 text-xs">
-              <div className="px-4 py-3">
-                <span className="text-[#64748B] block">Designated auditor</span>
-                <span className="font-num font-semibold text-[#0F172A] mt-0.5 block">
-                  {formatAddress(activeOffering.auditor)}
-                </span>
-              </div>
-              <div className="px-4 py-3">
-                <span className="text-[#64748B] block">35% statutory limit</span>
-                <span className="font-num font-semibold text-[#0F172A] mt-0.5 block">
-                  {formatUsd(activeOffering.maxCompetitiveAward, 2)}
-                </span>
-              </div>
-            </div>
-
+          <div className="grid grid-cols-2 gap-6 py-4 border-y border-[#E5E7EB]">
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-medium text-[#475569]">
-                  Dealer address
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setAuditTarget(CONTRACTS.smokeDealer)}
-                  className="text-xs font-medium text-[#065F46] hover:underline"
-                >
-                  Load sample dealer
-                </button>
+              <div className="text-[13px] text-[#64748B]">Designated auditor</div>
+              <div className="font-num text-sm font-semibold text-[#0F172A] mt-1">
+                {formatAddress(activeOffering.auditor)}
               </div>
-              <input
-                type="text"
-                value={auditTarget}
-                onChange={(e) => setAuditTarget(e.target.value)}
-                className="desk-input w-full px-3 py-2.5 font-num text-xs"
-              />
             </div>
-
-            {!readiness.isConnected ? (
-              <button
-                type="button"
-                onClick={readiness.connectWallet}
-                className="w-full rounded-[6px] bg-[#0F172A] text-white py-2.5 px-4 text-xs font-medium hover:bg-[#1E293B] inline-flex items-center justify-center gap-2"
-              >
-                <Wallet className="w-3.5 h-3.5" />
-                Connect Auditor or Bidder Wallet
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void handleAuditorDecrypt()}
-                disabled={!readiness.onBscTestnet || busy}
-                className="w-full rounded-[6px] bg-[#065F46] text-white py-2.5 px-4 text-xs font-medium hover:bg-[#047857] disabled:opacity-40 inline-flex items-center justify-center gap-2"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                {busy ? "Verifying ACL..." : "Decrypt Compliance Record"}
-              </button>
-            )}
-
-            {statusMsg && !auditError && (
-              <div className="rounded-[6px] p-3 border border-[#A7F3D0] bg-[#ECFDF5] text-xs text-[#065F46]">
-                {statusMsg}
+            <div>
+              <div className="text-[13px] text-[#64748B]">35% bidder limit</div>
+              <div className="font-num text-sm font-semibold text-[#0F172A] mt-1">
+                {formatUsd(activeOffering.maxCompetitiveAward, 2)}
               </div>
-            )}
-
-            {auditError && (
-              <div className="rounded-[6px] p-3 border border-[#FECACA] bg-[#FEF2F2] text-xs text-[#991B1B] leading-relaxed">
-                {auditError}
-              </div>
-            )}
-
-            {auditResult && (
-              <div className="rounded-[6px] border border-[#A7F3D0] bg-[#ECFDF5] p-4 text-xs space-y-3">
-                <div className="flex items-center justify-between pb-2 border-b border-[#A7F3D0]">
-                  <span className="font-num font-semibold text-[#065F46]">
-                    {formatAddress(auditResult.target)}
-                  </span>
-                  <span className="badge-verified">
-                    {auditResult.compTotal <= activeOffering.maxCompetitiveAward
-                      ? "35% cap compliant"
-                      : "Exceeded"}
-                  </span>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex justify-between">
-                    <span className="text-[#475569]">Competitive share</span>
-                    <span className="font-num font-semibold text-[#0F172A]">
-                      {auditCompSharePct.toFixed(2)}% / 35.00%
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full rounded-full bg-white overflow-hidden">
-                    <div
-                      className="h-full bg-[#065F46]"
-                      style={{
-                        width: `${Math.min(100, (auditCompSharePct / 35) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <div>
-                    <span className="text-[#64748B] block">Competitive total</span>
-                    <span className="font-num font-semibold text-[#0F172A]">
-                      {formatUsd(auditResult.compTotal, 2)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[#64748B] block">Non-competitive</span>
-                    <span className="font-num font-semibold text-[#0F172A]">
-                      {formatUsd(auditResult.nonCompBid, 2)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[#64748B] block">Last bid tick</span>
-                    <span className="font-num text-[#0F172A]">
-                      Tick #{auditResult.lastTick.toString()} (
-                      {formatBpsPct(
-                        activeOffering.baseRateBps +
-                          Number(auditResult.lastTick) * activeOffering.tickStepBps,
-                        3
-                      )}
-                      )
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[#64748B] block">Settled / refund</span>
-                    <span className="font-num text-[#0F172A]">
-                      {formatUsd(auditResult.wonPar, 2)} / {formatUsd(auditResult.refund, 2)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
+            </div>
           </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-[13px]">
+              <label className="text-[#475569]">Bidder wallet address</label>
+              <button
+                type="button"
+                onClick={() => setAuditTarget(CONTRACTS.smokeDealer)}
+                className="text-[#162B4D] font-medium hover:underline"
+              >
+                Use demo bidder
+              </button>
+            </div>
+            <input
+              type="text"
+              value={auditTarget}
+              onChange={(e) => setAuditTarget(e.target.value)}
+              className="field-input w-full px-4 h-11 font-num text-sm"
+            />
+          </div>
+
+          {!readiness.isConnected ? (
+            <button
+              type="button"
+              onClick={readiness.connectWallet}
+              className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[15px] font-medium inline-flex items-center justify-center gap-2 transition-colors"
+            >
+              <Wallet className="w-4 h-4" />
+              Connect Auditor Wallet
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void handleAuditorDecrypt()}
+              disabled={!readiness.onBscTestnet || busy}
+              className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[15px] font-medium disabled:opacity-40 transition-colors"
+            >
+              {busy ? "Verifying permissions..." : "Verify Bidder Record"}
+            </button>
+          )}
+
+          {statusMsg && !auditError && (
+            <div className="rounded-lg p-3.5 bg-[#ECFDF5] text-sm text-[#047857]">
+              {statusMsg}
+            </div>
+          )}
+
+          {auditError && (
+            <div className="rounded-lg p-3.5 bg-[#FEF2F2] text-sm text-[#991B1B] leading-relaxed">
+              {auditError}
+            </div>
+          )}
+
+          {auditResult && (
+            <div className="pt-5 border-t border-[#E5E7EB] space-y-4 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="font-num font-semibold text-[#0F172A]">
+                  {formatAddress(auditResult.target)}
+                </span>
+                <span
+                  className={`font-medium ${
+                    auditResult.compTotal <= activeOffering.maxCompetitiveAward
+                      ? "text-[#047857]"
+                      : "text-[#B45309]"
+                  }`}
+                >
+                  {auditResult.compTotal <= activeOffering.maxCompetitiveAward
+                    ? "Within 35% cap"
+                    : "Exceeded"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <span className="text-[#64748B] block">Competitive share</span>
+                  <span className="font-num font-semibold text-[#0F172A]">
+                    {auditCompSharePct.toFixed(2)}%
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#64748B] block">Competitive total</span>
+                  <span className="font-num font-semibold text-[#0F172A]">
+                    {formatUsd(auditResult.compTotal, 2)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#64748B] block">Non-competitive</span>
+                  <span className="font-num text-[#0F172A]">
+                    {formatUsd(auditResult.nonCompBid, 2)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#64748B] block">Submitted bid rate</span>
+                  <span className="font-num text-[#0F172A]">
+                    {formatBpsPct(
+                      activeOffering.baseRateBps +
+                        Number(auditResult.lastTick) * activeOffering.tickStepBps,
+                      2
+                    )}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#64748B] block">Note allocation</span>
+                  <span className="font-num text-[#0F172A]">
+                    {formatUsd(auditResult.wonPar, 2)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#64748B] block">Refund issued</span>
+                  <span className="font-num text-[#047857]">
+                    {formatUsd(auditResult.refund, 2)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Right 6/12: Confidentiality Design Matrix & Verified Proof Registry */}
-        <div className="lg:col-span-6 space-y-5">
-          <div className="desk-card overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#E4E5EA]">
-              <h2 className="text-sm font-semibold text-[#0F172A]">
-                Cryptographic privacy matrix
-              </h2>
-              <p className="text-xs text-[#64748B] mt-0.5">
-                What stays encrypted on-chain vs what is verified publicly at clearing.
-              </p>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-[#E4E5EA] bg-[#FAF9F6]/70 text-[#64748B]">
-                    <th className="py-2.5 px-4 text-left font-medium">Data element</th>
-                    <th className="py-2.5 px-3 text-left font-medium">On-chain state</th>
-                    <th className="py-2.5 px-4 text-left font-medium">Authorized viewer</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E4E5EA]">
-                  {CONFIDENTIALITY_MATRIX.map((row) => (
-                    <tr key={row.field} className="bg-white">
-                      <td className="py-2.5 px-4 font-medium text-[#0F172A]">
-                        {row.field}
-                      </td>
-                      <td className="py-2.5 px-3 text-[#475569]">
-                        <div className="font-num text-[11px]">{row.onChain}</div>
-                        <div className="text-[10px] text-[#94A3B8]">{row.postClearing}</div>
-                      </td>
-                      <td className="py-2.5 px-4 text-[#065F46] font-medium">
-                        {row.decryptors}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div className="desk-card overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E4E5EA]">
-              <h2 className="text-sm font-semibold text-[#0F172A]">
-                Verified contracts &amp; KMS proofs (BSC Testnet 97)
-              </h2>
-            </div>
-            <div className="divide-y divide-[#E4E5EA] text-xs">
-              {[
-                {
-                  label: "CedulaDesk (auction & repo engine)",
-                  value: formatAddress(CONTRACTS.cedulaDesk),
-                  href: bscScanAddress(CONTRACTS.cedulaDesk),
-                },
-                {
-                  label: "cUSDCMock (official Zama ERC-7984)",
-                  value: formatAddress(CONTRACTS.officialCUSDCMock),
-                  href: bscScanAddress(CONTRACTS.officialCUSDCMock),
-                },
-                {
-                  label: "USDCMock (underlying ERC-20)",
-                  value: formatAddress(CONTRACTS.officialUSDCMock),
-                  href: bscScanAddress(CONTRACTS.officialUSDCMock),
-                },
-                {
-                  label: "Series #1 KMS clearing proof (FHE.checkSignatures)",
-                  value: "Tx proof",
-                  href: DEPLOYMENT_TX_LINKS.finalizeClearingSeries1,
-                },
-                {
-                  label: "Series #1 uniform settlement",
-                  value: "Tx proof",
-                  href: DEPLOYMENT_TX_LINKS.settleTenderSeries1,
-                },
-                {
-                  label: "Series #1 overnight repo open & repay",
-                  value: "Tx proof",
-                  href: DEPLOYMENT_TX_LINKS.openRepoSeries1,
-                },
-              ].map((item) => (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-5 py-2.5 flex items-center justify-between gap-3 hover:bg-[#FAF9F6] transition-colors"
-                >
-                  <span className="text-[#475569]">{item.label}</span>
-                  <span className="inline-flex items-center gap-1 font-num font-medium text-[#0F172A] shrink-0">
-                    {item.value}
-                    <ExternalLink className="w-3 h-3 text-[#64748B]" />
-                  </span>
-                </a>
-              ))}
-            </div>
+        {/* Right: Plain-English Privacy Guarantees */}
+        <div className="lg:col-span-6 space-y-4">
+          <h2 className="text-[18px] font-semibold text-[#0F172A]">
+            Privacy Guarantees
+          </h2>
+          <div className="divide-y divide-[#E5E7EB] border-t border-[#E5E7EB]">
+            {PRIVACY_GUARANTEES.map((row) => (
+              <div
+                key={row.item}
+                className="py-4 grid grid-cols-1 sm:grid-cols-12 gap-2 text-sm"
+              >
+                <div className="sm:col-span-5 font-medium text-[#0F172A]">
+                  {row.item}
+                </div>
+                <div className="sm:col-span-7 text-[#475569] leading-relaxed">
+                  {row.detail}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
+
+      {/* Collapsible Developer Specification & On-Chain Proofs */}
+      <details className="group border-t border-[#E5E7EB] pt-6">
+        <summary className="list-none flex items-center justify-between cursor-pointer text-sm font-medium text-[#334155] hover:text-[#162B4D]">
+          <span>Technical Specification &amp; On-Chain Proofs</span>
+          <ChevronDown className="w-4 h-4 text-[#64748B] transition-transform group-open:rotate-180" />
+        </summary>
+
+        <div className="pt-5 space-y-6">
+          <p className="text-sm text-[#475569] max-w-2xl leading-relaxed">
+            Built on Zama FHEVM v0.14 and ERC-7984 confidential tokens deployed on BNB Smart Chain Testnet (Chain ID 97). Aggregate demand totals are verified on-chain via threshold KMS signatures.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 text-sm">
+            {[
+              {
+                label: "Cedula Desk",
+                value: formatAddress(CONTRACTS.cedulaDesk),
+                href: bscScanAddress(CONTRACTS.cedulaDesk),
+              },
+              {
+                label: "Confidential USDC",
+                value: formatAddress(CONTRACTS.officialCUSDCMock),
+                href: bscScanAddress(CONTRACTS.officialCUSDCMock),
+              },
+              {
+                label: "Underlying USDC",
+                value: formatAddress(CONTRACTS.officialUSDCMock),
+                href: bscScanAddress(CONTRACTS.officialUSDCMock),
+              },
+              {
+                label: "Clearing Proof (Series #1)",
+                value: "View transaction",
+                href: DEPLOYMENT_TX_LINKS.finalizeClearingSeries1,
+              },
+              {
+                label: "Settlement Proof (Series #1)",
+                value: "View transaction",
+                href: DEPLOYMENT_TX_LINKS.settleTenderSeries1,
+              },
+              {
+                label: "Financing Proof (Series #1)",
+                value: "View transaction",
+                href: DEPLOYMENT_TX_LINKS.openRepoSeries1,
+              },
+            ].map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                target="_blank"
+                rel="noreferrer"
+                className="py-3.5 border-b border-[#F1F5F9] flex items-center justify-between gap-3 hover:text-[#162B4D] transition-colors"
+              >
+                <span className="text-[#64748B]">{item.label}</span>
+                <span className="inline-flex items-center gap-1.5 font-num font-medium text-[#0F172A] shrink-0">
+                  {item.value}
+                  <ExternalLink className="w-3.5 h-3.5 text-[#64748B]" />
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </details>
     </div>
   );
 }

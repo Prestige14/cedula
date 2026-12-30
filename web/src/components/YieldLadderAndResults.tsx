@@ -1,12 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  ArrowRight,
-  Clock,
-  ExternalLink,
-  Lock,
-  ShieldCheck,
-} from "lucide-react";
-import type { OfferingView } from "../hooks/useDeskData.ts";
+import { useEffect, useMemo } from "react";
+import { ExternalLink } from "lucide-react";
+import type { Hex } from "viem";
+import type { OfferingView, RepoPositionView } from "../hooks/useDeskData.ts";
+import type { DeskReadinessController } from "../hooks/useDeskReadiness.ts";
 import { bscScanAddress, CONTRACTS, DEPLOYMENT_TX_LINKS } from "../lib/contracts.ts";
 import {
   computeTickMetrics,
@@ -19,17 +15,23 @@ import {
   formatUtcDate,
   NUM_TICKS,
 } from "../lib/treasuryMath.ts";
+import { RepoDeskView } from "./RepoDeskView.tsx";
 import { YieldAndDemandChart } from "./YieldAndDemandChart.tsx";
 
-type DetailTab = "ladder" | "results" | "terms";
+export type DetailTab = "schedule" | "results" | "financing" | "terms";
 
 interface YieldLadderAndResultsProps {
   offerings: OfferingView[];
   activeOffering?: OfferingView;
   selectedTick: number;
+  detailTab: DetailTab;
+  onChangeDetailTab: (tab: DetailTab) => void;
   onSelectSeries: (seriesId: bigint) => void;
   onSelectTick: (tick: number) => void;
-  onOpenRepoForSeries: (seriesId: bigint) => void;
+  repoPoolHandle?: Hex;
+  repoPositions: RepoPositionView[];
+  readiness: DeskReadinessController;
+  onRefresh: () => void;
   isLoading: boolean;
 }
 
@@ -40,9 +42,9 @@ function formatRemainingWindow(closeTimestamp: bigint): string {
   const days = Math.floor(diff / 86_400);
   const hours = Math.floor((diff % 86_400) / 3_600);
   const mins = Math.floor((diff % 3_600) / 60);
-  if (days > 0) return `${days}d ${hours}h left`;
-  if (hours > 0) return `${hours}h ${mins}m left`;
-  return `${Math.max(1, mins)}m left`;
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${mins}m`;
+  return `${Math.max(1, mins)}m`;
 }
 
 function formatShortDate(unixSeconds: bigint): string {
@@ -56,24 +58,36 @@ function formatShortDate(unixSeconds: bigint): string {
   });
 }
 
+function formatShortPrice(pricePer100: bigint): string {
+  return `$${(Number(pricePer100) / 1_000_000).toFixed(2)}`;
+}
+
 export function YieldLadderAndResults({
   offerings,
   activeOffering,
   selectedTick,
+  detailTab,
+  onChangeDetailTab,
   onSelectSeries,
   onSelectTick,
-  onOpenRepoForSeries,
+  repoPoolHandle,
+  repoPositions,
+  readiness,
+  onRefresh,
   isLoading,
 }: YieldLadderAndResultsProps) {
   const isFinalized = activeOffering?.phase === "Finalized";
-  const [detailTab, setDetailTab] = useState<DetailTab>(
-    isFinalized ? "results" : "ladder"
-  );
 
-  // Reset detail tab cleanly when switching between Open and Finalized series.
   useEffect(() => {
     if (!activeOffering) return;
-    setDetailTab(activeOffering.phase === "Finalized" ? "results" : "ladder");
+    if (activeOffering.phase === "Finalized" && detailTab === "schedule") {
+      onChangeDetailTab("results");
+    } else if (
+      activeOffering.phase !== "Finalized" &&
+      (detailTab === "results" || detailTab === "financing")
+    ) {
+      onChangeDetailTab("schedule");
+    }
   }, [activeOffering?.seriesId, activeOffering?.phase]);
 
   const remainingLabel = useMemo(
@@ -83,19 +97,17 @@ export function YieldLadderAndResults({
 
   if (isLoading && offerings.length === 0) {
     return (
-      <div className="desk-card p-10 text-center space-y-2.5">
-        <div className="h-2.5 w-32 bg-[#E4E5EA] rounded mx-auto animate-pulse" />
-        <p className="text-xs text-[#64748B]">
-          Loading active issuances from BNB Smart Chain Testnet...
-        </p>
+      <div className="py-16 space-y-3">
+        <div className="h-4 w-48 bg-[#E5E7EB] rounded animate-pulse" />
+        <p className="text-sm text-[#64748B]">Loading active offerings...</p>
       </div>
     );
   }
 
   if (!activeOffering) {
     return (
-      <div className="desk-card p-10 text-center">
-        <p className="text-sm text-[#64748B]">No offerings found on CedulaDesk.</p>
+      <div className="py-16">
+        <p className="text-sm text-[#64748B]">No offerings available.</p>
       </div>
     );
   }
@@ -113,209 +125,182 @@ export function YieldLadderAndResults({
   const detailTabs: Array<{ id: DetailTab; label: string }> = isFinalized
     ? [
         { id: "results", label: "Official Results" },
-        { id: "ladder", label: "Cleared Rate Ladder" },
+        { id: "schedule", label: "Cleared Book" },
+        { id: "financing", label: "Overnight Financing" },
         { id: "terms", label: "Issue Terms" },
       ]
     : [
-        { id: "ladder", label: "Rate Ladder (16 Ticks)" },
+        { id: "schedule", label: "Rate Schedule" },
         { id: "terms", label: "Issue Terms" },
       ];
 
   return (
-    <div className="space-y-4">
-      {/* Unified Series Switcher + Instrument Header + 4-Column Hairline KPI Strip */}
-      <div className="desk-card overflow-hidden">
-        <div className="px-5 pt-4 pb-4 space-y-4">
-          {/* Compact Inline Series Selector Pills (Synchronous transition — zero contrast flash) */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="inline-flex flex-wrap items-center gap-1.5">
-              {offerings.map((off) => {
-                const active = off.seriesId === activeOffering.seriesId;
-                const offFinalized = off.phase === "Finalized";
-                return (
-                  <button
-                    key={off.seriesId.toString()}
-                    type="button"
-                    onClick={() => onSelectSeries(off.seriesId)}
-                    className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium border transition-none ${
-                      active
-                        ? "bg-[#0F172A] text-white border-[#0F172A]"
-                        : "bg-[#FAF9F6] text-[#334155] border-[#E4E5EA] hover:border-[#94A3B8] hover:text-[#0F172A]"
-                    }`}
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        offFinalized
-                          ? active
-                            ? "bg-[#34D399]"
-                            : "bg-[#065F46]"
-                          : active
-                          ? "bg-[#FBBF24]"
-                          : "bg-[#D97706]"
-                      }`}
-                    />
-                    <span className="font-num">{off.symbol}</span>
-                    <span className={active ? "text-[#CBD5E1]" : "text-[#64748B]"}>
-                      {offFinalized
-                        ? `Settled ${formatBpsPct(off.clearingResults.highRateBps, 2)}`
-                        : off.phase}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <a
-              href={bscScanAddress(activeOffering.bondToken)}
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs text-[#64748B] hover:text-[#0F172A] inline-flex items-center gap-1 transition-colors"
-            >
-              <span>Bond contract</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
-          </div>
-
-          {/* Instrument Title & Status Pill */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h1 className="font-serif text-[22px] xl:text-[26px] font-semibold text-[#0F172A] leading-tight tracking-tight">
-                {activeOffering.name}
-              </h1>
-              <p className="text-xs text-[#64748B] mt-1">
-                Single-price discount note auction · 31 CFR Part 356 rules · Settled in confidential cUSDC
-              </p>
-            </div>
-            {isFinalized ? (
-              <span className="badge-verified mt-1 shrink-0">
-                <ShieldCheck className="w-3 h-3" />
-                Settled · KMS verified
-              </span>
-            ) : activeOffering.phase === "RevealPending" ? (
-              <span className="badge-neutral mt-1 shrink-0">Clearing in progress</span>
-            ) : (
-              <span className="badge-sealed mt-1 shrink-0">
-                <Lock className="w-3 h-3" />
-                Bidding open
-              </span>
-            )}
-          </div>
+    <div className="space-y-8">
+      {/* 1. Minimal Borderless Series Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E7EB]">
+        <div className="flex items-center gap-6 overflow-x-auto">
+          {offerings.map((off) => {
+            const active = off.seriesId === activeOffering.seriesId;
+            const offFinalized = off.phase === "Finalized";
+            return (
+              <button
+                key={off.seriesId.toString()}
+                type="button"
+                onClick={() => onSelectSeries(off.seriesId)}
+                className={`pb-3 inline-flex items-center gap-2 text-sm font-medium border-b-2 -mb-px whitespace-nowrap transition-colors ${
+                  active
+                    ? "border-[#162B4D] text-[#0F172A]"
+                    : "border-transparent text-[#64748B] hover:text-[#0F172A]"
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    offFinalized ? "bg-[#047857]" : "bg-[#D97706]"
+                  }`}
+                />
+                <span className="font-num">{off.symbol}</span>
+                <span className="font-normal text-[#64748B]">
+                  {offFinalized
+                    ? `Settled · ${formatBpsPct(off.clearingResults.highRateBps, 2)}`
+                    : off.phase}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* 4-Column Hairline-Divided KPI Strip (OpenEden / Superstate Rhythm) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-[#E4E5EA] divide-y sm:divide-y-0 sm:divide-x divide-[#E4E5EA] bg-[#FAF9F6]/60">
-          <div className="px-4 py-3.5 min-w-0">
-            <div className="text-[11px] font-medium text-[#64748B] whitespace-nowrap">Offering size</div>
-            <div className="font-num text-[15px] xl:text-[17px] font-semibold text-[#0F172A] mt-1 whitespace-nowrap">
-              {formatUsd(activeOffering.offeringAmount, 0)}
-            </div>
-            <div className="text-[11px] text-[#64748B] mt-0.5 whitespace-nowrap">
-              35% max: <span className="font-num">{formatUsd(activeOffering.maxCompetitiveAward, 0)}</span>
-            </div>
-          </div>
-
-          <div className="px-4 py-3.5 min-w-0">
-            <div className="text-[11px] font-medium text-[#64748B] whitespace-nowrap">
-              {isFinalized ? "Clearing rate" : "Rate range"}
-            </div>
-            <div
-              className={`font-num text-[15px] xl:text-[17px] font-semibold mt-1 whitespace-nowrap ${
-                isFinalized ? "text-[#065F46]" : "text-[#0F172A]"
-              }`}
-            >
-              {isFinalized
-                ? formatBpsPct(res.highRateBps, 3)
-                : `${formatBpsPct(minRate, 2)}–${formatBpsPct(maxRate, 2)}`}
-            </div>
-            <div className="text-[11px] text-[#64748B] mt-0.5 whitespace-nowrap">
-              {isFinalized
-                ? `$${formatPricePer100(res.pricePer100)} / $100`
-                : `${activeOffering.termDays}d term · ${activeOffering.tickStepBps} bps step`}
-            </div>
-          </div>
-
-          <div className="px-4 py-3.5 min-w-0">
-            <div className="text-[11px] font-medium text-[#64748B] whitespace-nowrap">
-              {isFinalized ? "Bid-to-cover" : "Time remaining"}
-            </div>
-            <div className="font-num text-[15px] xl:text-[17px] font-semibold text-[#0F172A] mt-1 inline-flex items-center gap-1 whitespace-nowrap">
-              {!isFinalized && <Clock className="w-3.5 h-3.5 text-[#92400E] shrink-0" />}
-              {isFinalized ? formatBidToCover(res.bidToCoverBps) : remainingLabel}
-            </div>
-            <div className="text-[11px] text-[#64748B] mt-0.5 whitespace-nowrap">
-              {isFinalized
-                ? `${formatBpsPct(res.allottedAtHighBps, 2)} allotted at high`
-                : `Closes ${formatShortDate(activeOffering.closeTimestamp)}`}
-            </div>
-          </div>
-
-          <div className="px-4 py-3.5 min-w-0">
-            <div className="text-[11px] font-medium text-[#64748B] whitespace-nowrap">Repo facility</div>
-            <div className="font-num text-[15px] xl:text-[17px] font-semibold text-[#0F172A] mt-1 whitespace-nowrap">
-              {formatBpsPct(activeOffering.repoRateBps, 2)}
-            </div>
-            <div className="text-[11px] text-[#64748B] mt-0.5 whitespace-nowrap">
-              {formatBpsPct(activeOffering.repoHaircutBps, 2)} haircut · Act/360
-            </div>
-          </div>
-        </div>
+        <a
+          href={bscScanAddress(activeOffering.bondToken)}
+          target="_blank"
+          rel="noreferrer"
+          className="pb-3 inline-flex items-center gap-1 text-[13px] text-[#64748B] hover:text-[#162B4D] whitespace-nowrap transition-colors"
+        >
+          <span>View contract</span>
+          <ExternalLink className="w-3.5 h-3.5" />
+        </a>
       </div>
 
-      {/* Centerpiece Interactive Visual Anchor Chart (Above the Fold!) */}
+      {/* 2. Instrument Title Block (Single, Clean Hierarchy) */}
+      <div>
+        <h1 className="font-serif text-[32px] sm:text-[36px] font-medium text-[#0F172A] leading-[1.15] tracking-tight">
+          {activeOffering.name}
+        </h1>
+        <p className="text-[15px] text-[#475569] mt-2">
+          Single-price sealed-bid auction · {activeOffering.termDays}-day discount note
+        </p>
+      </div>
+
+      {/* 3. Open 3-Column Key Figures Strip (Zero Box Nesting, Zero Line Breaks) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 py-6 border-y border-[#E5E7EB]">
+        {isFinalized ? (
+          <>
+            <div>
+              <div className="text-[13px] text-[#64748B] mb-1.5">Clearing rate</div>
+              <div className="font-num text-[24px] xl:text-[28px] font-semibold text-[#047857] leading-tight whitespace-nowrap">
+                {formatBpsPct(res.highRateBps, 3)}
+              </div>
+              <div className="text-[13px] text-[#64748B] mt-1 whitespace-nowrap">
+                Single stop-out rate
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[13px] text-[#64748B] mb-1.5">Issue price</div>
+              <div
+                className="font-num text-[24px] xl:text-[28px] font-semibold text-[#0F172A] leading-tight whitespace-nowrap"
+                title={`$${formatPricePer100(res.pricePer100)} per $100 par`}
+              >
+                {formatShortPrice(res.pricePer100)}
+              </div>
+              <div className="text-[13px] text-[#64748B] mt-1 whitespace-nowrap">
+                Per $100 par
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[13px] text-[#64748B] mb-1.5">Bid-to-cover</div>
+              <div className="font-num text-[24px] xl:text-[28px] font-semibold text-[#0F172A] leading-tight whitespace-nowrap">
+                {formatBidToCover(res.bidToCoverBps)}
+              </div>
+              <div className="text-[13px] text-[#64748B] mt-1 whitespace-nowrap">
+                Allotted at high: {formatBpsPct(res.allottedAtHighBps, 0)}
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div>
+              <div className="text-[13px] text-[#64748B] mb-1.5">Offering size</div>
+              <div className="font-num text-[24px] xl:text-[28px] font-semibold text-[#0F172A] leading-tight whitespace-nowrap">
+                {formatUsd(activeOffering.offeringAmount, 0)}
+              </div>
+              <div className="text-[13px] text-[#64748B] mt-1 whitespace-nowrap">
+                35% bidder limit
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[13px] text-[#64748B] mb-1.5">Discount rate range</div>
+              <div className="font-num text-[24px] xl:text-[28px] font-semibold text-[#0F172A] leading-tight whitespace-nowrap">
+                {formatBpsPct(minRate, 2)}–{formatBpsPct(maxRate, 2)}
+              </div>
+              <div className="text-[13px] text-[#64748B] mt-1 whitespace-nowrap">
+                {activeOffering.tickStepBps} bps increments
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[13px] text-[#64748B] mb-1.5">Closes in</div>
+              <div className="font-num text-[24px] xl:text-[28px] font-semibold text-[#0F172A] leading-tight whitespace-nowrap">
+                {remainingLabel}
+              </div>
+              <div className="text-[13px] text-[#64748B] mt-1 whitespace-nowrap">
+                {formatShortDate(activeOffering.closeTimestamp)} UTC
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* 4. Open-Canvas Visual Anchor Chart */}
       <YieldAndDemandChart
         offering={activeOffering}
         selectedTick={selectedTick}
         onSelectTick={onSelectTick}
       />
 
-      {/* Tabbed Detail Card (Prevents Vertical Stacking Bloat) */}
-      <div className="desk-card overflow-hidden">
-        <div className="px-5 border-b border-[#E4E5EA] flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
-            {detailTabs.map((t) => {
-              const active = detailTab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setDetailTab(t.id)}
-                  className={`relative py-3 px-3 text-xs font-medium transition-colors ${
-                    active
-                      ? "text-[#0F172A]"
-                      : "text-[#64748B] hover:text-[#0F172A]"
-                  }`}
-                >
-                  {t.label}
-                  {active && (
-                    <span className="absolute bottom-0 left-3 right-3 h-[2px] bg-[#0F172A]" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {isFinalized && (
-            <button
-              type="button"
-              onClick={() => onOpenRepoForSeries(activeOffering.seriesId)}
-              className="text-xs font-medium text-[#065F46] hover:underline inline-flex items-center gap-1 py-2"
-            >
-              <span>Pledge in Repo</span>
-              <ArrowRight className="w-3 h-3" />
-            </button>
-          )}
+      {/* 5. Clean Borderless Section Tabs */}
+      <div>
+        <div className="flex items-center gap-6 border-b border-[#E5E7EB] overflow-x-auto">
+          {detailTabs.map((t) => {
+            const active = detailTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => onChangeDetailTab(t.id)}
+                className={`py-3 text-sm font-medium border-b-2 -mb-px whitespace-nowrap transition-colors ${
+                  active
+                    ? "border-[#162B4D] text-[#162B4D]"
+                    : "border-transparent text-[#64748B] hover:text-[#0F172A]"
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* DETAIL TAB 1: OFFICIAL SINGLE-PRICE AUCTION RESULTS (Finalized) */}
+        {/* OFFICIAL RESULTS */}
         {detailTab === "results" && isFinalized && (
-          <div className="p-5 space-y-4">
-            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#0F172A]">
-              <div className="min-w-0">
-                <h3 className="font-serif text-[18px] font-semibold text-[#0F172A] tracking-tight">
-                  Official Single-Price Auction Results
+          <div className="py-6 space-y-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <div>
+                <h3 className="font-serif text-[22px] font-medium text-[#0F172A]">
+                  Auction Clearing Announcement
                 </h3>
-                <p className="text-xs text-[#64748B] mt-0.5">
-                  Aggregate demand verified by threshold signatures · Zero individual bids disclosed
+                <p className="text-sm text-[#64748B] mt-1">
+                  Aggregate demand verified by threshold signatures. Individual bids remain confidential.
                 </p>
               </div>
               {activeOffering.seriesId === 1n && (
@@ -323,92 +308,65 @@ export function YieldLadderAndResults({
                   href={DEPLOYMENT_TX_LINKS.finalizeClearingSeries1}
                   target="_blank"
                   rel="noreferrer"
-                  className="badge-verified hover:underline shrink-0 mt-0.5"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[#047857] hover:underline shrink-0"
                 >
-                  View proof tx
-                  <ExternalLink className="w-3 h-3" />
+                  View proof
+                  <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               )}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pb-4 border-b border-[#E4E5EA]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pb-6 border-b border-[#E5E7EB]">
               <div>
-                <div className="text-xs text-[#64748B]">High rate (stop-out)</div>
-                <div className="font-num text-lg font-semibold text-[#065F46] mt-0.5">
+                <div className="text-[13px] text-[#64748B]">Stop-out rate</div>
+                <div className="font-num text-[20px] font-semibold text-[#047857] mt-1">
                   {formatBpsPct(res.highRateBps, 3)}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-[#64748B]">Price per $100</div>
-                <div className="font-num text-lg font-semibold text-[#0F172A] mt-0.5">
-                  {formatPricePer100(res.pricePer100)}
+                <div className="text-[13px] text-[#64748B]">Median rate</div>
+                <div className="font-num text-[20px] font-semibold text-[#0F172A] mt-1">
+                  {formatBpsPct(res.medianRateBps, 3)}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-[#64748B]">Allotted at high</div>
-                <div className="font-num text-lg font-semibold text-[#0F172A] mt-0.5">
-                  {formatBpsPct(res.allottedAtHighBps, 2)}
+                <div className="text-[13px] text-[#64748B]">Low rate</div>
+                <div className="font-num text-[20px] font-semibold text-[#0F172A] mt-1">
+                  {formatBpsPct(res.lowRateBps, 3)}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-[#64748B]">Investment rate</div>
-                <div className="font-num text-lg font-semibold text-[#0F172A] mt-0.5">
+                <div className="text-[13px] text-[#64748B]">Annualized yield</div>
+                <div className="font-num text-[20px] font-semibold text-[#0F172A] mt-1">
                   {formatMilliPct(res.investmentRateMilliPct)}
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pb-4 border-b border-[#E4E5EA] text-xs">
-              <div>
-                <span className="text-[#64748B] block">Median rate</span>
-                <span className="font-num font-semibold text-[#0F172A] mt-0.5 block">
-                  {formatBpsPct(res.medianRateBps, 3)}
-                </span>
-              </div>
-              <div>
-                <span className="text-[#64748B] block">Low rate</span>
-                <span className="font-num font-semibold text-[#0F172A] mt-0.5 block">
-                  {formatBpsPct(res.lowRateBps, 3)}
-                </span>
-              </div>
-              <div>
-                <span className="text-[#64748B] block">Bid-to-cover ratio</span>
-                <span className="font-num font-semibold text-[#0F172A] mt-0.5 block">
-                  {formatBidToCover(res.bidToCoverBps)}
-                </span>
-              </div>
-              <div>
-                <span className="text-[#64748B] block">Individual bids revealed</span>
-                <span className="font-num font-semibold text-[#065F46] mt-0.5 block">
-                  0
-                </span>
-              </div>
-            </div>
-
             <div className="overflow-x-auto">
-              <table className="w-full text-xs border-collapse">
+              <table className="w-full text-sm border-collapse">
                 <thead>
-                  <tr className="border-b border-[#CBD5E1] text-[#64748B]">
-                    <th className="py-2 text-left font-medium">Tender class</th>
-                    <th className="py-2 text-right font-medium">Tendered (par)</th>
-                    <th className="py-2 text-right font-medium">Accepted (par)</th>
+                  <tr className="border-b border-[#E5E7EB] text-[#64748B]">
+                    <th className="py-3 text-left font-medium">Order class</th>
+                    <th className="py-3 text-right font-medium">Tendered</th>
+                    <th className="py-3 text-right font-medium">Accepted</th>
                   </tr>
                 </thead>
-                <tbody className="font-num">
-                  <tr className="border-b border-[#E4E5EA]">
-                    <td className="py-2 font-sans text-[#0F172A]">Competitive</td>
-                    <td className="py-2 text-right">{formatUsd(res.clearCompTotal, 2)}</td>
-                    <td className="py-2 text-right">{formatUsd(res.acceptedComp, 2)}</td>
+                <tbody className="font-num divide-y divide-[#F1F5F9]">
+                  <tr>
+                    <td className="py-3 font-sans text-[#0F172A]">Competitive</td>
+                    <td className="py-3 text-right text-[#334155]">{formatUsd(res.clearCompTotal, 2)}</td>
+                    <td className="py-3 text-right text-[#0F172A] font-medium">{formatUsd(res.acceptedComp, 2)}</td>
                   </tr>
-                  <tr className="border-b border-[#E4E5EA]">
-                    <td className="py-2 font-sans text-[#0F172A]">Non-competitive</td>
-                    <td className="py-2 text-right">{formatUsd(res.clearNonCompTotal, 2)}</td>
-                    <td className="py-2 text-right">{formatUsd(res.acceptedNonComp, 2)}</td>
+                  <tr>
+                    <td className="py-3 font-sans text-[#0F172A]">Non-competitive</td>
+                    <td className="py-3 text-right text-[#334155]">{formatUsd(res.clearNonCompTotal, 2)}</td>
+                    <td className="py-3 text-right text-[#0F172A] font-medium">{formatUsd(res.acceptedNonComp, 2)}</td>
                   </tr>
-                  <tr className="bg-[#FAF9F6] font-semibold">
-                    <td className="py-2 font-sans text-[#0F172A]">Total</td>
-                    <td className="py-2 text-right">{formatUsd(totalTendered, 2)}</td>
-                    <td className="py-2 text-right">{formatUsd(totalAccepted, 2)}</td>
+                  <tr className="border-t border-[#CBD5E1] font-semibold">
+                    <td className="py-3 font-sans text-[#0F172A]">Total</td>
+                    <td className="py-3 text-right text-[#0F172A]">{formatUsd(totalTendered, 2)}</td>
+                    <td className="py-3 text-right text-[#0F172A]">{formatUsd(totalAccepted, 2)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -416,22 +374,21 @@ export function YieldLadderAndResults({
           </div>
         )}
 
-        {/* DETAIL TAB 2: CLEAN 16-TICK RATE LADDER (No Repeated Pill Clutter!) */}
-        {detailTab === "ladder" && (
+        {/* RATE SCHEDULE / CLEARED BOOK (Zero Tick IDs, Zero Sealed Spam) */}
+        {detailTab === "schedule" && (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs border-collapse">
+            <table className="w-full text-sm border-collapse">
               <thead>
-                <tr className="border-b border-[#E4E5EA] bg-[#FAF9F6]/70 text-[#64748B]">
-                  <th className="py-2 px-5 text-left font-medium">Tick</th>
-                  <th className="py-2 px-3 text-right font-medium">Discount rate</th>
-                  <th className="py-2 px-3 text-right font-medium">Price / $100</th>
-                  <th className="py-2 px-3 text-right font-medium">365d yield</th>
-                  <th className="py-2 px-5 text-right font-medium">
-                    {isFinalized ? "Cleared demand" : "Order book"}
+                <tr className="border-b border-[#E5E7EB] text-[#64748B]">
+                  <th className="py-3 text-left font-medium">Discount Rate</th>
+                  <th className="py-3 text-right font-medium">Issue Price</th>
+                  <th className="py-3 text-right font-medium">Annualized Yield</th>
+                  <th className="py-3 text-right font-medium w-[180px]">
+                    {isFinalized ? "Cleared Demand" : ""}
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-[#F1F5F9]">
                 {Array.from({ length: NUM_TICKS }, (_, tick) => {
                   const rateBps =
                     activeOffering.baseRateBps + tick * activeOffering.tickStepBps;
@@ -443,7 +400,7 @@ export function YieldLadderAndResults({
                   const bucketVal = isFinalized ? res.clearBuckets[tick] ?? 0n : 0n;
                   const pctBar =
                     isFinalized && bucketVal > 0n
-                      ? Math.max(4, Number((bucketVal * 100n) / maxBucketDemand))
+                      ? Math.max(6, Number((bucketVal * 100n) / maxBucketDemand))
                       : 0;
 
                   return (
@@ -452,64 +409,54 @@ export function YieldLadderAndResults({
                       onClick={() => {
                         if (!isFinalized) onSelectTick(tick);
                       }}
-                      className={`group border-b border-[#E4E5EA]/80 last:border-b-0 transition-colors ${
+                      className={`group transition-colors ${
                         !isFinalized ? "cursor-pointer" : ""
                       } ${
                         isSelected
-                          ? "bg-[#F1F5F9] shadow-[inset_3px_0_0_#0F172A]"
+                          ? "bg-[#F8FAFC] shadow-[inset_3px_0_0_#162B4D]"
                           : isStopOut
-                          ? "bg-[#ECFDF5] border-b-2 border-b-[#065F46] shadow-[inset_3px_0_0_#065F46]"
-                          : isWinning
-                          ? "bg-[#FAF9F6]"
+                          ? "bg-[#ECFDF5]/70 shadow-[inset_3px_0_0_#047857]"
                           : !isFinalized
-                          ? "bg-white hover:bg-[#FAF9F6]"
-                          : "bg-white"
+                          ? "hover:bg-[#F8FAFC]"
+                          : ""
                       }`}
                     >
-                      <td className="py-2 px-5 font-num text-[#64748B]">
-                        <span className="inline-flex items-center gap-2">
-                          <span
-                            className={
-                              isSelected || isStopOut
-                                ? "font-semibold text-[#0F172A]"
-                                : ""
-                            }
-                          >
-                            {String(tick).padStart(2, "0")}
-                          </span>
+                      <td className="py-3 pl-3 pr-3 font-num font-medium text-[#0F172A]">
+                        <span className="inline-flex items-center gap-2.5">
+                          <span>{formatBpsPct(m.rateBps, 2)}</span>
                           {isStopOut && (
-                            <span className="badge-verified py-0 px-2 text-[10px]">
+                            <span className="font-sans text-[12px] font-medium text-[#047857]">
                               Stop-out
                             </span>
                           )}
                         </span>
                       </td>
-                      <td className="py-2 px-3 text-right font-num font-semibold text-[#0F172A]">
-                        {formatBpsPct(m.rateBps, 3)}
+                      <td
+                        className="py-3 px-3 text-right font-num text-[#334155]"
+                        title={`$${formatPricePer100(m.pricePer100)} per $100 par`}
+                      >
+                        {formatShortPrice(m.pricePer100)}
                       </td>
-                      <td className="py-2 px-3 text-right font-num text-[#334155]">
-                        ${formatPricePer100(m.pricePer100)}
-                      </td>
-                      <td className="py-2 px-3 text-right font-num text-[#64748B]">
+                      <td className="py-3 px-3 text-right font-num text-[#475569]">
                         {formatMilliPct(m.investmentRateMilliPct)}
                       </td>
-                      <td className="py-2 px-5 text-right">
+                      <td className="py-3 pl-3 pr-2 text-right">
                         {isFinalized ? (
-                          <div className="inline-flex items-center justify-end gap-3 w-full max-w-[200px] ml-auto">
-                            <div className="hidden sm:block flex-1 h-1.5 rounded-full bg-[#E4E5EA]/70 overflow-hidden">
+                          <div className="inline-flex items-center justify-end gap-3 w-full max-w-[180px] ml-auto">
+                            <div className="hidden sm:block flex-1 h-1.5 rounded-full bg-[#E5E7EB] overflow-hidden">
                               {pctBar > 0 && (
                                 <div
                                   className={`h-full rounded-full ${
-                                    isWinning ? "bg-[#065F46]" : "bg-[#94A3B8]"
+                                    isWinning ? "bg-[#047857]" : "bg-[#CBD5E1]"
                                   }`}
                                   style={{ width: `${pctBar}%` }}
                                 />
                               )}
                             </div>
                             <span
-                              className={`font-num text-xs min-w-[78px] text-right ${
+                              className={`font-num text-sm min-w-[78px] text-right ${
                                 bucketVal > 0n
-                                  ? "text-[#0F172A] font-semibold"
+                                  ? "text-[#0F172A] font-medium"
                                   : "text-[#94A3B8]"
                               }`}
                             >
@@ -517,18 +464,12 @@ export function YieldLadderAndResults({
                             </span>
                           </div>
                         ) : isSelected ? (
-                          <span className="inline-flex items-center rounded-full bg-[#0F172A] text-white text-[10px] font-medium px-2.5 py-0.5">
+                          <span className="inline-flex items-center rounded-md bg-[#162B4D] text-white text-[12px] font-medium px-2.5 py-0.5">
                             Selected
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-[#94A3B8]">
-                            <span className="hidden sm:inline group-hover:hidden">
-                              Sealed
-                            </span>
-                            <span className="hidden sm:group-hover:inline text-[#0F172A] font-medium">
-                              Select rate →
-                            </span>
-                            <Lock className="w-3 h-3 text-[#CBD5E1] group-hover:hidden" />
+                          <span className="hidden sm:inline opacity-0 group-hover:opacity-100 text-[13px] font-medium text-[#162B4D] transition-opacity">
+                            Select
                           </span>
                         )}
                       </td>
@@ -540,89 +481,103 @@ export function YieldLadderAndResults({
           </div>
         )}
 
-        {/* DETAIL TAB 3: ISSUE TERMS */}
+        {/* EMBEDDED OVERNIGHT FINANCING (Finalized Series Only) */}
+        {detailTab === "financing" && isFinalized && (
+          <RepoDeskView
+            offering={activeOffering}
+            repoPoolHandle={repoPoolHandle}
+            repoPositions={repoPositions}
+            readiness={readiness}
+            onRefresh={onRefresh}
+          />
+        )}
+
+        {/* ISSUE TERMS */}
         {detailTab === "terms" && (
-          <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-xs">
-            {[
-              ["Instrument symbol", activeOffering.symbol, true],
-              ["Tenor", `${activeOffering.termDays} days`, true],
-              ["Offering amount", formatUsd(activeOffering.offeringAmount, 2), true],
-              [
-                "Max competitive award (35%)",
-                formatUsd(activeOffering.maxCompetitiveAward, 2),
-                true,
-              ],
-              [
-                "Non-competitive cap / bidder",
-                formatUsd(activeOffering.nonCompCapPerUser, 2),
-                true,
-              ],
-              [
-                "Auction close (UTC)",
-                formatUtcDate(activeOffering.closeTimestamp),
-                true,
-              ],
-              [
-                "Maturity date (UTC)",
-                formatUtcDate(activeOffering.maturityTimestamp),
-                true,
-              ],
-              ["Settlement currency", "cUSDCMock (official Zama ERC-7984)", false],
-              [
-                "Bond token contract",
-                formatAddress(activeOffering.bondToken),
-                true,
-              ],
-              [
-                "Designated auditor",
-                formatAddress(activeOffering.auditor),
-                true,
-              ],
-              [
-                "Overnight repo haircut",
-                formatBpsPct(activeOffering.repoHaircutBps, 2),
-                true,
-              ],
-              [
-                "Overnight repo rate (Act/360)",
-                formatBpsPct(activeOffering.repoRateBps, 2),
-                true,
-              ],
-            ].map(([label, value, isMono]) => (
-              <div
-                key={label as string}
-                className="flex items-center justify-between gap-3 py-2 border-b border-[#E4E5EA]"
-              >
-                <span className="text-[#64748B]">{label}</span>
-                <span
-                  className={
-                    isMono
-                      ? "font-num font-medium text-[#0F172A]"
-                      : "font-medium text-[#0F172A]"
-                  }
+          <div className="py-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 text-sm">
+              {[
+                ["Series symbol", activeOffering.symbol, true],
+                ["Tenor", `${activeOffering.termDays} days`, true],
+                ["Offering size", formatUsd(activeOffering.offeringAmount, 2), true],
+                [
+                  "Maximum bidder award (35%)",
+                  formatUsd(activeOffering.maxCompetitiveAward, 2),
+                  true,
+                ],
+                [
+                  "Non-competitive limit",
+                  formatUsd(activeOffering.nonCompCapPerUser, 2),
+                  true,
+                ],
+                [
+                  "Auction close (UTC)",
+                  formatUtcDate(activeOffering.closeTimestamp),
+                  true,
+                ],
+                [
+                  "Maturity date (UTC)",
+                  formatUtcDate(activeOffering.maturityTimestamp),
+                  true,
+                ],
+                ["Settlement currency", "Confidential USDC (ERC-7984)", false],
+                [
+                  "Note contract",
+                  formatAddress(activeOffering.bondToken),
+                  true,
+                ],
+                [
+                  "Designated auditor",
+                  formatAddress(activeOffering.auditor),
+                  true,
+                ],
+                [
+                  "Financing haircut",
+                  formatBpsPct(activeOffering.repoHaircutBps, 2),
+                  true,
+                ],
+                [
+                  "Financing rate (Act/360)",
+                  formatBpsPct(activeOffering.repoRateBps, 2),
+                  true,
+                ],
+              ].map(([label, value, isMono]) => (
+                <div
+                  key={label as string}
+                  className="flex items-center justify-between gap-4 py-3.5 border-b border-[#F1F5F9]"
                 >
-                  {value}
-                </span>
-              </div>
-            ))}
-            <div className="sm:col-span-2 pt-2 flex flex-wrap items-center gap-4 text-xs">
+                  <span className="text-[#64748B]">{label}</span>
+                  <span
+                    className={
+                      isMono
+                        ? "font-num font-medium text-[#0F172A]"
+                        : "font-medium text-[#0F172A]"
+                    }
+                  >
+                    {value}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-5 flex flex-wrap items-center gap-6 text-sm">
               <a
                 href={bscScanAddress(activeOffering.bondToken)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-[#065F46] font-medium hover:underline"
+                className="inline-flex items-center gap-1.5 text-[#162B4D] font-medium hover:underline"
               >
-                View bond token on BscScan
-                <ExternalLink className="w-3 h-3" />
+                View note contract
+                <ExternalLink className="w-3.5 h-3.5" />
               </a>
               <a
                 href={bscScanAddress(CONTRACTS.officialCUSDCMock)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-[#475569] hover:text-[#0F172A] hover:underline"
+                className="inline-flex items-center gap-1.5 text-[#475569] hover:text-[#162B4D] hover:underline"
               >
-                View cUSDCMock wrapper
-                <ExternalLink className="w-3 h-3" />
+                View settlement token contract
+                <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
           </div>

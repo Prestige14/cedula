@@ -1,38 +1,38 @@
 @import "@fontsource/newsreader/500.css";
 @import "@fontsource/newsreader/600.css";
-@import "@fontsource/plus-jakarta-sans/400.css";
-@import "@fontsource/plus-jakarta-sans/500.css";
-@import "@fontsource/plus-jakarta-sans/600.css";
-@import "@fontsource/jetbrains-mono/400.css";
-@import "@fontsource/jetbrains-mono/500.css";
-@import "@fontsource/jetbrains-mono/600.css";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/600.css";
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Newsreader", Georgia, Cambria, "Times New Roman", serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  --color-canvas: #f6f5f1;
-  --color-surface: #ffffff;
-  --color-subtle: #faf9f6;
+  --color-canvas: #ffffff;
+  --color-slip: #f8fafc;
+  --color-navy: #162b4d;
+  --color-navy-hover: #0f1f3a;
   --color-ink: #0f172a;
   --color-graphite: #334155;
   --color-slate-muted: #64748b;
-  --color-hairline: #e4e5ea;
-  --color-hairline-strong: #cbd5e1;
-  --color-verified: #065f46;
-  --color-verified-bg: #ecfdf5;
-  --color-sealed: #92400e;
-  --color-sealed-bg: #fffbeb;
+  --color-hairline: #e5e7eb;
+  --color-verified: #047857;
+  --color-amber: #b45309;
 }
 
 @layer base {
   html,
   body {
-    background-color: #f6f5f1;
+    background-color: #ffffff;
     color: #0f172a;
     font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -49,102 +49,17 @@
   font-variant-numeric: tabular-nums;
 }
 
-.desk-card {
-  background-color: #ffffff;
-  border: 1px solid #e4e5ea;
-  border-radius: 6px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
-}
-
-.desk-subcard {
-  background-color: #faf9f6;
-  border: 1px solid #e4e5ea;
-  border-radius: 4px;
-}
-
-.desk-input {
+.field-input {
   background-color: #ffffff;
   border: 1px solid #cbd5e1;
-  border-radius: 4px;
+  border-radius: 8px;
   color: #0f172a;
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
-.desk-input:focus,
-.desk-input:focus-within {
+.field-input:focus,
+.field-input:focus-within {
   outline: none;
-  border-color: #0f172a;
-  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.08);
-}
-
-.badge-sealed {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  background-color: #fffbeb;
-  color: #92400e;
-  border: 1px solid #fde68a;
-  border-radius: 9999px;
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  text-transform: none;
-  padding: 2px 9px;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-.badge-verified {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  background-color: #ecfdf5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
-  border-radius: 9999px;
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  text-transform: none;
-  padding: 2px 9px;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-.badge-neutral {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  background-color: #f1f5f9;
-  color: #334155;
-  border: 1px solid #cbd5e1;
-  border-radius: 9999px;
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  text-transform: none;
-  padding: 2px 9px;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-.badge-danger {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  background-color: #fef2f2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-  border-radius: 9999px;
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  text-transform: none;
-  padding: 2px 9px;
-  line-height: 1.4;
-  white-space: nowrap;
+  border-color: #162b4d;
+  box-shadow: 0 0 0 3px rgba(22, 43, 77, 0.08);
 }

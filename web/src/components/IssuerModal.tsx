@@ -166,17 +166,17 @@ export function IssuerModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-[8px] bg-white border border-[#E4E5EA] shadow-xl overflow-hidden"
+        className="w-full max-w-lg rounded-xl bg-white border border-[#E5E7EB] shadow-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b border-[#E4E5EA] flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <PlusCircle className="w-4 h-4 text-[#0F172A]" />
+        <div className="px-6 py-4 border-b border-[#E5E7EB] flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <PlusCircle className="w-4 h-4 text-[#162B4D]" />
             <div>
-              <h3 className="text-sm font-semibold text-[#0F172A]">
-                New primary issuance
+              <h3 className="text-[15px] font-semibold text-[#0F172A]">
+                New Primary Issuance
               </h3>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-[13px] text-[#64748B]">
                 Deploy a confidential discount note series and register it on-chain
               </p>
             </div>
@@ -184,20 +184,20 @@ export function IssuerModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-[4px] text-[#64748B] hover:text-[#0F172A] hover:bg-[#FAF9F6]"
+            className="p-1.5 rounded-md text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <div className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
           {!isOwner ? (
-            <div className="rounded-[6px] bg-[#FAF9F6] border border-[#E4E5EA] p-4 text-sm space-y-1.5">
+            <div className="rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] p-4 text-sm space-y-1.5">
               <div className="font-medium text-[#0F172A]">
                 Issuer wallet required
               </div>
-              <p className="text-xs text-[#64748B] leading-relaxed">
+              <p className="text-[13px] text-[#64748B] leading-relaxed">
                 New series can only be registered by the desk owner address (
                 <span className="font-num text-[#0F172A]">
                   {formatAddress(deskOwner)}
@@ -208,137 +208,137 @@ export function IssuerModal({
             </div>
           ) : (
             <>
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-2">
-                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
                       Series name
                     </label>
                     <input
                       type="text"
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
-                      className="desk-input w-full px-3 py-2 text-xs"
+                      className="field-input w-full px-3 py-2 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
                       Symbol
                     </label>
                     <input
                       type="text"
                       value={newSymbol}
                       onChange={(e) => setNewSymbol(e.target.value)}
-                      className="desk-input w-full px-3 py-2 font-num text-xs"
+                      className="field-input w-full px-3 py-2 font-num text-sm"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
                       Offering par ($)
                     </label>
                     <input
                       type="text"
                       value={newAmountStr}
                       onChange={(e) => setNewAmountStr(e.target.value)}
-                      className="desk-input w-full px-3 py-2 font-num text-xs"
+                      className="field-input w-full px-3 py-2 font-num text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
                       Term (days)
                     </label>
                     <input
                       type="text"
                       value={newTermDays}
                       onChange={(e) => setNewTermDays(e.target.value)}
-                      className="desk-input w-full px-3 py-2 font-num text-xs"
+                      className="field-input w-full px-3 py-2 font-num text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
                       Bidding (hours)
                     </label>
                     <input
                       type="text"
                       value={newCloseHours}
                       onChange={(e) => setNewCloseHours(e.target.value)}
-                      className="desk-input w-full px-3 py-2 font-num text-xs"
+                      className="field-input w-full px-3 py-2 font-num text-sm"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-4 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-[#475569] mb-1">
-                      Base rate (bps)
+                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
+                      Base (bps)
                     </label>
                     <input
                       type="text"
                       value={newBaseRateBps}
                       onChange={(e) => setNewBaseRateBps(e.target.value)}
-                      className="desk-input w-full px-2.5 py-2 font-num text-xs"
+                      className="field-input w-full px-2.5 py-2 font-num text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
                       Step (bps)
                     </label>
                     <input
                       type="text"
                       value={newStepBps}
                       onChange={(e) => setNewStepBps(e.target.value)}
-                      className="desk-input w-full px-2.5 py-2 font-num text-xs"
+                      className="field-input w-full px-2.5 py-2 font-num text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#475569] mb-1">
-                      Haircut (bps)
+                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
+                      Haircut
                     </label>
                     <input
                       type="text"
                       value={newHaircutBps}
                       onChange={(e) => setNewHaircutBps(e.target.value)}
-                      className="desk-input w-full px-2.5 py-2 font-num text-xs"
+                      className="field-input w-full px-2.5 py-2 font-num text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
                       Repo (bps)
                     </label>
                     <input
                       type="text"
                       value={newRepoRateBps}
                       onChange={(e) => setNewRepoRateBps(e.target.value)}
-                      className="desk-input w-full px-2.5 py-2 font-num text-xs"
+                      className="field-input w-full px-2.5 py-2 font-num text-sm"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#475569] mb-1">
+                  <label className="block text-[13px] font-medium text-[#475569] mb-1">
                     Designated compliance auditor
                   </label>
                   <input
                     type="text"
                     value={newAuditor}
                     onChange={(e) => setNewAuditor(e.target.value)}
-                    className="desk-input w-full px-3 py-2 font-num text-xs"
+                    className="field-input w-full px-3 py-2 font-num text-sm"
                   />
                 </div>
               </div>
 
-              <div className="desk-subcard p-3.5 text-xs space-y-1.5">
+              <div className="py-3.5 border-y border-[#E5E7EB] text-sm space-y-1.5">
                 <div className="flex justify-between">
-                  <span className="text-[#64748B]">Rate grid (16 ticks)</span>
+                  <span className="text-[#64748B]">Rate range</span>
                   <span className="font-num font-medium text-[#0F172A]">
                     {formatBpsPct(previewBase, 2)} – {formatBpsPct(previewMaxGrid, 2)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#64748B]">35% bidder cap / Non-comp cap</span>
+                  <span className="text-[#64748B]">35% limit / Non-comp cap</span>
                   <span className="font-num text-[#0F172A]">
                     {parsedNewAmt
                       ? `${formatUsd((parsedNewAmt * 35n) / 100n, 0)} / ${formatUsd(parsedNewAmt / 4n, 0)}`
@@ -351,21 +351,21 @@ export function IssuerModal({
                 type="button"
                 onClick={() => void handleCreateOffering()}
                 disabled={!readiness.onBscTestnet || busy}
-                className="w-full rounded-[6px] bg-[#0F172A] text-white py-2.5 text-xs font-medium hover:bg-[#1E293B] disabled:opacity-40 transition-colors"
+                className="w-full h-11 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-sm font-medium disabled:opacity-40 transition-colors"
               >
                 {busy
-                  ? "Deploying bond & registering..."
-                  : "Deploy bond & launch offering"}
+                  ? "Deploying note & registering..."
+                  : "Deploy Note & Launch Offering"}
               </button>
             </>
           )}
 
           {(statusMsg || errorMsg) && (
             <div
-              className={`rounded-[6px] p-3 border text-xs space-y-1 ${
+              className={`rounded-lg p-3.5 text-sm space-y-1 ${
                 errorMsg
-                  ? "bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]"
-                  : "bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]"
+                  ? "bg-[#FEF2F2] text-[#991B1B]"
+                  : "bg-[#ECFDF5] text-[#047857]"
               }`}
             >
               <div className="flex items-start gap-1.5 break-words">

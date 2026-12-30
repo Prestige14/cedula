@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, ExternalLink, ShieldAlert, X } from "lucide-react";
 import { AuditAndIssuerView } from "./components/AuditAndIssuerView.tsx";
 import { ConfidentialityFooter } from "./components/ConfidentialityFooter.tsx";
 import { ExecutionTicket } from "./components/ExecutionTicket.tsx";
 import { IssuerModal } from "./components/IssuerModal.tsx";
-import { RepoDeskView } from "./components/RepoDeskView.tsx";
 import { TopBar, type WorkspaceTab } from "./components/TopBar.tsx";
-import { YieldLadderAndResults } from "./components/YieldLadderAndResults.tsx";
+import {
+  type DetailTab,
+  YieldLadderAndResults,
+} from "./components/YieldLadderAndResults.tsx";
 import { useDeskOverview, useUserDeskState } from "./hooks/useDeskData.ts";
 import { useDeskReadiness } from "./hooks/useDeskReadiness.ts";
 import { bscScanTx } from "./lib/contracts.ts";
@@ -16,15 +18,18 @@ export function App() {
   const offerings = overview.data?.offerings ?? [];
   const repoPositions = overview.data?.repoPositions ?? [];
 
-  const [workspace, setWorkspace] = useState<WorkspaceTab>("auctions");
+  const [workspace, setWorkspace] = useState<WorkspaceTab>("offerings");
   const [selectedSeriesId, setSelectedSeriesId] = useState<bigint | null>(null);
-  const [selectedTick, setSelectedTick] = useState<number>(4);
+  const [selectedTick, setSelectedTick] = useState<number>(9);
+  const [detailTab, setDetailTab] = useState<DetailTab>("schedule");
   const [issuerModalOpen, setIssuerModalOpen] = useState(false);
 
   useEffect(() => {
     if (selectedSeriesId === null && offerings.length > 0) {
       const openOff = offerings.find((o) => o.phase === "Open");
-      setSelectedSeriesId((openOff ?? offerings[0]).seriesId);
+      const chosen = openOff ?? offerings[0];
+      setSelectedSeriesId(chosen.seriesId);
+      setDetailTab(chosen.phase === "Finalized" ? "results" : "schedule");
     }
   }, [offerings, selectedSeriesId]);
 
@@ -47,54 +52,26 @@ export function App() {
     onRefresh: handleRefresh,
   });
 
-  const openSeriesCount = useMemo(
-    () => offerings.filter((o) => o.phase === "Open").length,
-    [offerings]
-  );
-
-  const activeRepoCount = useMemo(
-    () =>
-      readiness.address
-        ? repoPositions.filter(
-            (p) =>
-              p.active &&
-              p.borrower.toLowerCase() === readiness.address!.toLowerCase()
-          ).length
-        : 0,
-    [readiness.address, repoPositions]
-  );
-
-  const handleSelectWorkspace = (next: WorkspaceTab) => {
-    setWorkspace(next);
-    if (next === "repo" && activeOffering && activeOffering.phase !== "Finalized") {
-      const finalized = offerings.find((o) => o.phase === "Finalized");
-      if (finalized) {
-        setSelectedSeriesId(finalized.seriesId);
-      }
-    }
-  };
-
-  const handleOpenRepoForSeries = (seriesId: bigint) => {
-    setSelectedSeriesId(seriesId);
-    setWorkspace("repo");
+  const handleOpenFinancing = () => {
+    setWorkspace("offerings");
+    setDetailTab("financing");
+    window.scrollTo({ top: 420, behavior: "smooth" });
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F5F1] text-[#0F172A]">
+    <div className="min-h-screen flex flex-col bg-white text-[#0F172A]">
       <TopBar
         activeWorkspace={workspace}
-        onSelectWorkspace={handleSelectWorkspace}
+        onSelectWorkspace={setWorkspace}
         activeOffering={activeOffering}
         deskOwner={overview.data?.owner}
-        openSeriesCount={openSeriesCount}
-        activeRepoCount={activeRepoCount}
         readiness={readiness}
         onOpenIssuerModal={() => setIssuerModalOpen(true)}
       />
 
-      <main className="flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-5">
+      <main className="flex-1 max-w-[1280px] w-full mx-auto px-5 sm:px-8 py-8">
         {overview.isError && (
-          <div className="mb-4 rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-xs text-[#991B1B]">
+          <div className="mb-6 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
             Network read error:{" "}
             {overview.error instanceof Error
               ? overview.error.message
@@ -102,21 +79,34 @@ export function App() {
           </div>
         )}
 
-        {workspace === "auctions" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {workspace === "offerings" && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-12 items-start">
             <div className="lg:col-span-7">
               <YieldLadderAndResults
                 offerings={offerings}
                 activeOffering={activeOffering}
                 selectedTick={selectedTick}
-                onSelectSeries={(id) => setSelectedSeriesId(id)}
+                detailTab={detailTab}
+                onChangeDetailTab={setDetailTab}
+                onSelectSeries={(id) => {
+                  setSelectedSeriesId(id);
+                  const next = offerings.find((o) => o.seriesId === id);
+                  if (next) {
+                    setDetailTab(
+                      next.phase === "Finalized" ? "results" : "schedule"
+                    );
+                  }
+                }}
                 onSelectTick={setSelectedTick}
-                onOpenRepoForSeries={handleOpenRepoForSeries}
+                repoPoolHandle={overview.data?.repoPoolHandle}
+                repoPositions={repoPositions}
+                readiness={readiness}
+                onRefresh={handleRefresh}
                 isLoading={overview.isLoading}
               />
             </div>
 
-            <div className="lg:col-span-5 lg:sticky lg:top-20">
+            <div className="lg:col-span-5 lg:sticky lg:top-24">
               <ExecutionTicket
                 activeOffering={activeOffering}
                 deskOwner={overview.data?.owner}
@@ -125,25 +115,13 @@ export function App() {
                 readiness={readiness}
                 onSelectTick={setSelectedTick}
                 onRefresh={handleRefresh}
-                onOpenRepoForSeries={handleOpenRepoForSeries}
+                onOpenFinancing={handleOpenFinancing}
               />
             </div>
           </div>
         )}
 
-        {workspace === "repo" && (
-          <RepoDeskView
-            offerings={offerings}
-            activeOffering={activeOffering}
-            repoPoolHandle={overview.data?.repoPoolHandle}
-            repoPositions={repoPositions}
-            readiness={readiness}
-            onSelectSeries={(id) => setSelectedSeriesId(id)}
-            onRefresh={handleRefresh}
-          />
-        )}
-
-        {workspace === "audit" && (
+        {workspace === "compliance" && (
           <AuditAndIssuerView
             offerings={offerings}
             activeOffering={activeOffering}
@@ -164,25 +142,25 @@ export function App() {
         readiness={readiness}
         onSelectSeries={(id) => {
           setSelectedSeriesId(id);
-          setWorkspace("auctions");
+          setWorkspace("offerings");
+          setDetailTab("schedule");
         }}
         onRefresh={handleRefresh}
       />
 
-      {/* Non-layout-shifting floating toast for wallet / faucet / permit actions */}
       {(readiness.statusMsg || readiness.errorMsg) && (
         <div
           role="status"
-          className={`fixed bottom-5 right-5 z-50 max-w-md rounded-[8px] px-4 py-3 shadow-lg border text-xs flex items-start gap-2.5 ${
+          className={`fixed bottom-5 right-5 z-50 max-w-md rounded-xl px-4 py-3.5 shadow-lg border text-sm flex items-start gap-2.5 ${
             readiness.errorMsg
               ? "bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]"
-              : "bg-white border-[#E4E5EA] text-[#0F172A]"
+              : "bg-white border-[#E5E7EB] text-[#0F172A]"
           }`}
         >
           {readiness.errorMsg ? (
             <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-[#991B1B]" />
           ) : (
-            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#065F46]" />
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#047857]" />
           )}
           <div className="min-w-0 flex-1 space-y-1">
             <p className="leading-snug break-words">
@@ -193,25 +171,23 @@ export function App() {
                 href={bscScanTx(readiness.lastTxHash)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-[#065F46] font-medium hover:underline"
+                className="inline-flex items-center gap-1 text-[#047857] font-medium hover:underline"
               >
-                View on BscScan
-                <ExternalLink className="w-3 h-3" />
+                View transaction
+                <ExternalLink className="w-3.5 h-3.5" />
               </a>
             )}
           </div>
           <button
             type="button"
             onClick={readiness.clearFeedback}
-            className="text-[#94A3B8] hover:text-[#0F172A] shrink-0"
+            className="text-[#64748B] hover:text-[#0F172A] shrink-0"
             aria-label="Dismiss notification"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
     </div>
   );
 }
-
-export default App;
