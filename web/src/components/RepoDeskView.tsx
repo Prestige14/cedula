@@ -288,10 +288,10 @@ export function RepoDeskView({
       {/* Flat Facility Summary */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-xl">
-          <h3 className="text-[16px] font-semibold text-[#0F172A]">
+          <h3 className="text-[17px] font-semibold text-[#0F172A]">
             Post-Settlement Overnight Financing
           </h3>
-          <p className="text-sm text-[#475569] mt-1">
+          <p className="text-[15px] text-[#475569] mt-1">
             Borrow confidential cUSDC against settled {offering.symbol} notes under standard Actual/360 repurchase terms.
           </p>
         </div>
@@ -299,7 +299,7 @@ export function RepoDeskView({
         <button
           type="button"
           onClick={() => setShowFundPool((s) => !s)}
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#162B4D] hover:underline shrink-0"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#162B4D] hover:underline shrink-0"
         >
           <Plus className="w-4 h-4" />
           {showFundPool ? "Hide Reserve Deposit" : "Supply Reserve Liquidity"}
@@ -309,19 +309,19 @@ export function RepoDeskView({
       {/* Inline Reserve Funding Row (collapsible) */}
       {showFundPool && (
         <div className="pb-6 border-b border-[#E5E7EB] space-y-2.5">
-          <label className="block text-[13px] text-[#475569]">
+          <label className="block text-sm text-[#475569]">
             Reserve deposit amount (cUSDC)
           </label>
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="field-input flex items-center px-4 h-11 flex-1">
-              <span className="font-num text-sm text-[#64748B]">$</span>
+              <span className="font-num text-[15px] text-[#64748B]">$</span>
               <input
                 type="text"
                 value={poolFundStr}
                 onChange={(e) => setPoolFundStr(e.target.value)}
-                className="w-full bg-transparent px-2 font-num text-sm text-[#0F172A] focus:outline-none"
+                className="w-full bg-transparent px-2 font-num text-[15px] text-[#0F172A] focus:outline-none"
               />
-              <span className="text-[13px] text-[#64748B]">cUSDC</span>
+              <span className="text-sm text-[#64748B]">cUSDC</span>
             </div>
             <button
               type="button"
@@ -338,21 +338,21 @@ export function RepoDeskView({
       {/* Key Terms Row */}
       <div className="grid grid-cols-3 gap-6 py-5 border-y border-[#E5E7EB]">
         <div>
-          <div className="text-[13px] text-[#64748B]">Repo rate</div>
+          <div className="text-sm text-[#64748B]">Repo rate</div>
           <div className="font-num text-[22px] font-semibold text-[#0F172A] mt-1 whitespace-nowrap">
             {formatBpsPct(offering.repoRateBps, 2)}
           </div>
         </div>
         <div>
-          <div className="text-[13px] text-[#64748B]">Haircut</div>
+          <div className="text-sm text-[#64748B]">Haircut</div>
           <div className="font-num text-[22px] font-semibold text-[#0F172A] mt-1 whitespace-nowrap">
             {formatBpsPct(offering.repoHaircutBps, 2)}
           </div>
         </div>
         <div>
-          <div className="text-[13px] text-[#64748B]">Pool status</div>
+          <div className="text-sm text-[#64748B]">Pool status</div>
           <div
-            className={`text-[18px] font-semibold mt-1.5 whitespace-nowrap ${
+            className={`text-[19px] font-semibold mt-1.5 whitespace-nowrap ${
               poolActive ? "text-[#047857]" : "text-[#64748B]"
             }`}
           >
@@ -366,10 +366,10 @@ export function RepoDeskView({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-end">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[13px] text-[#475569]">
+              <label className="text-sm text-[#475569]">
                 Collateral par ({offering.symbol})
               </label>
-              <span className="text-[13px] text-[#64748B]">
+              <span className="text-sm text-[#64748B]">
                 {readiness.decryptedBalances.bond !== null
                   ? `Avail: ${formatUsd(readiness.decryptedBalances.bond, 0)}`
                   : "Balance hidden"}
@@ -388,7 +388,7 @@ export function RepoDeskView({
           </div>
 
           <div>
-            <label className="block text-[13px] text-[#475569] mb-2">
+            <label className="block text-sm text-[#475569] mb-2">
               Repurchase term
             </label>
             <div className="flex items-center gap-2">
@@ -416,7 +416,7 @@ export function RepoDeskView({
         </div>
 
         {repoPreview && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-4 border-y border-[#F1F5F9] text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-4 border-y border-[#F1F5F9] text-[15px]">
             <div>
               <span className="text-[#64748B] block">Cash received</span>
               <span className="font-num font-semibold text-[#047857] mt-0.5 block">
@@ -448,7 +448,7 @@ export function RepoDeskView({
               type="button"
               onClick={readiness.connectWallet}
               disabled={readiness.isConnecting}
-              className="w-full sm:w-auto rounded-lg bg-[#162B4D] text-white h-12 px-6 text-[15px] font-medium hover:bg-[#0F1F3A] inline-flex items-center justify-center gap-2 transition-colors"
+              className="w-full sm:w-auto rounded-lg bg-[#162B4D] text-white h-12 px-6 text-[16px] font-medium hover:bg-[#0F1F3A] inline-flex items-center justify-center gap-2 transition-colors"
             >
               <Wallet className="w-4 h-4" />
               Connect Wallet
@@ -458,7 +458,7 @@ export function RepoDeskView({
               type="button"
               onClick={readiness.switchToBscTestnet}
               disabled={readiness.isSwitching}
-              className="w-full sm:w-auto rounded-lg bg-[#162B4D] text-white h-12 px-6 text-[15px] font-medium hover:bg-[#0F1F3A] transition-colors"
+              className="w-full sm:w-auto rounded-lg bg-[#162B4D] text-white h-12 px-6 text-[16px] font-medium hover:bg-[#0F1F3A] transition-colors"
             >
               Switch to BNB Testnet
             </button>
@@ -467,7 +467,7 @@ export function RepoDeskView({
               type="button"
               onClick={() => void readiness.handleAuthorizeOperators()}
               disabled={readiness.opBusy}
-              className="w-full sm:w-auto rounded-lg bg-[#162B4D] text-white h-12 px-6 text-[15px] font-medium hover:bg-[#0F1F3A] inline-flex items-center justify-center gap-2 transition-colors"
+              className="w-full sm:w-auto rounded-lg bg-[#162B4D] text-white h-12 px-6 text-[16px] font-medium hover:bg-[#0F1F3A] inline-flex items-center justify-center gap-2 transition-colors"
             >
               <KeyRound className="w-4 h-4" />
               {readiness.opBusy
@@ -479,13 +479,13 @@ export function RepoDeskView({
               type="button"
               onClick={() => void handleOpenRepo()}
               disabled={busy || !repoParParsed || repoParParsed <= 0n}
-              className="w-full sm:w-auto rounded-lg bg-[#162B4D] text-white h-12 px-6 text-[15px] font-medium hover:bg-[#0F1F3A] disabled:opacity-40 inline-flex items-center justify-center gap-2 transition-colors"
+              className="w-full sm:w-auto rounded-lg bg-[#162B4D] text-white h-12 px-6 text-[16px] font-medium hover:bg-[#0F1F3A] disabled:opacity-40 inline-flex items-center justify-center gap-2 transition-colors"
             >
               <Lock className="w-4 h-4" />
               {busy ? "Encrypting & opening..." : "Open Overnight Financing"}
             </button>
           )}
-          <span className="text-[13px] text-[#64748B]">
+          <span className="text-sm text-[#64748B]">
             Collateral and cash amounts remain encrypted on-chain.
           </span>
         </div>
@@ -540,12 +540,12 @@ export function RepoDeskView({
                       <span className="text-sm font-semibold text-[#0F172A]">
                         Position #{pos.repoId.toString()} · {pos.repoDays}-day term
                       </span>
-                      <div className="text-[13px] text-[#64748B] font-num mt-0.5">
+                      <div className="text-sm text-[#64748B] font-num mt-0.5">
                         Matures {formatUtcDate(pos.maturityTimestamp)}
                       </div>
                     </div>
                     <span
-                      className={`text-[13px] font-medium ${
+                      className={`text-sm font-medium ${
                         pos.active ? "text-[#047857]" : "text-[#64748B]"
                       }`}
                     >

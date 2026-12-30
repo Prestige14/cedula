@@ -176,7 +176,7 @@ export function IssuerModal({
               <h3 className="text-[15px] font-semibold text-[#0F172A]">
                 New Primary Issuance
               </h3>
-              <p className="text-[13px] text-[#64748B]">
+              <p className="text-sm text-[#64748B]">
                 Deploy a confidential discount note series and register it on-chain
               </p>
             </div>
@@ -197,7 +197,7 @@ export function IssuerModal({
               <div className="font-medium text-[#0F172A]">
                 Issuer wallet required
               </div>
-              <p className="text-[13px] text-[#64748B] leading-relaxed">
+              <p className="text-sm text-[#64748B] leading-relaxed">
                 New series can only be registered by the desk owner address (
                 <span className="font-num text-[#0F172A]">
                   {formatAddress(deskOwner)}
@@ -211,7 +211,7 @@ export function IssuerModal({
               <div className="space-y-4">
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-2">
-                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
+                    <label className="block text-sm font-medium text-[#475569] mb-1">
                       Series name
                     </label>
                     <input
@@ -222,7 +222,7 @@ export function IssuerModal({
                     />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
+                    <label className="block text-sm font-medium text-[#475569] mb-1">
                       Symbol
                     </label>
                     <input
@@ -236,7 +236,7 @@ export function IssuerModal({
 
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
+                    <label className="block text-sm font-medium text-[#475569] mb-1">
                       Offering par ($)
                     </label>
                     <input
@@ -247,7 +247,7 @@ export function IssuerModal({
                     />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
+                    <label className="block text-sm font-medium text-[#475569] mb-1">
                       Term (days)
                     </label>
                     <input
@@ -258,7 +258,7 @@ export function IssuerModal({
                     />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
+                    <label className="block text-sm font-medium text-[#475569] mb-1">
                       Bidding (hours)
                     </label>
                     <input
@@ -272,7 +272,7 @@ export function IssuerModal({
 
                 <div className="grid grid-cols-4 gap-3">
                   <div>
-                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
+                    <label className="block text-sm font-medium text-[#475569] mb-1">
                       Base (bps)
                     </label>
                     <input
@@ -283,7 +283,7 @@ export function IssuerModal({
                     />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
+                    <label className="block text-sm font-medium text-[#475569] mb-1">
                       Step (bps)
                     </label>
                     <input
@@ -294,7 +294,7 @@ export function IssuerModal({
                     />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
+                    <label className="block text-sm font-medium text-[#475569] mb-1">
                       Haircut
                     </label>
                     <input
@@ -305,7 +305,7 @@ export function IssuerModal({
                     />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-medium text-[#475569] mb-1">
+                    <label className="block text-sm font-medium text-[#475569] mb-1">
                       Repo (bps)
                     </label>
                     <input
@@ -318,7 +318,7 @@ export function IssuerModal({
                 </div>
 
                 <div>
-                  <label className="block text-[13px] font-medium text-[#475569] mb-1">
+                  <label className="block text-sm font-medium text-[#475569] mb-1">
                     Designated compliance auditor
                   </label>
                   <input

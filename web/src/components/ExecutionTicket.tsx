@@ -406,7 +406,7 @@ export function ExecutionTicket({
           type="button"
           onClick={readiness.connectWallet}
           disabled={readiness.isConnecting}
-          className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white px-4 text-[15px] font-medium disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2"
+          className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white px-4 text-[16px] font-medium disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2"
         >
           <Wallet className="w-4 h-4" />
           {readiness.isConnecting ? "Connecting..." : "Connect Wallet"}
@@ -419,7 +419,7 @@ export function ExecutionTicket({
           type="button"
           onClick={readiness.switchToBscTestnet}
           disabled={readiness.isSwitching}
-          className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white px-4 text-[15px] font-medium disabled:opacity-40 transition-colors"
+          className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white px-4 text-[16px] font-medium disabled:opacity-40 transition-colors"
         >
           {readiness.isSwitching ? "Switching..." : "Switch to BNB Testnet"}
         </button>
@@ -431,7 +431,7 @@ export function ExecutionTicket({
           type="button"
           onClick={() => void readiness.handleAuthorizeOperators()}
           disabled={readiness.opBusy}
-          className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white px-4 text-[15px] font-medium disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2"
+          className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white px-4 text-[16px] font-medium disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2"
         >
           <KeyRound className="w-4 h-4" />
           {readiness.opBusy
@@ -445,7 +445,7 @@ export function ExecutionTicket({
         type="button"
         onClick={() => void onExecute()}
         disabled={busy || !validAmount}
-        className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white px-4 text-[15px] font-medium disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2"
+        className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white px-4 text-[16px] font-medium disabled:opacity-40 transition-colors inline-flex items-center justify-center gap-2"
       >
         <Lock className="w-4 h-4" />
         {busy ? "Encrypting & submitting..." : label}
@@ -474,7 +474,7 @@ export function ExecutionTicket({
                     setBidMode(t.id);
                     setErrorMsg(null);
                   }}
-                  className={`pb-3 text-sm font-medium border-b-2 -mb-px transition-colors ${
+                  className={`pb-3 text-[15px] font-medium border-b-2 -mb-px transition-colors ${
                     active
                       ? "border-[#162B4D] text-[#162B4D]"
                       : "border-transparent text-[#64748B] hover:text-[#0F172A]"
@@ -490,14 +490,14 @@ export function ExecutionTicket({
             <div className="space-y-6">
               {/* Flat Selected Rate Row */}
               <div>
-                <div className="text-[13px] text-[#64748B]">Discount rate</div>
+                <div className="text-sm text-[#64748B]">Discount rate</div>
                 <div className="flex items-center justify-between gap-3 mt-1">
                   <div className="flex items-baseline gap-3 min-w-0">
-                    <span className="font-num text-[28px] font-semibold text-[#0F172A] leading-none">
+                    <span className="font-num text-[30px] font-semibold text-[#0F172A] leading-none">
                       {formatBpsPct(tickRateBps, 2)}
                     </span>
                     <span
-                      className="text-[13px] text-[#64748B] whitespace-nowrap"
+                      className="text-sm text-[#64748B] whitespace-nowrap"
                       title={`$${formatPricePer100(tickMetrics.pricePer100)} per $100 par`}
                     >
                       Price {formatShortPrice(tickMetrics.pricePer100)}
@@ -531,7 +531,7 @@ export function ExecutionTicket({
 
               {/* Order Amount */}
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between text-[13px]">
+                <div className="flex items-center justify-between text-sm">
                   <label className="text-[#475569]">Order amount</label>
                   <span className="text-[#64748B]">
                     Max{" "}
@@ -574,7 +574,7 @@ export function ExecutionTicket({
                         key={chip.label}
                         type="button"
                         onClick={() => setCompAmountStr(chip.val)}
-                        className={`flex-1 py-1.5 rounded-md text-[13px] font-medium transition-colors ${
+                        className={`flex-1 py-2 rounded-md text-sm font-medium transition-colors ${
                           active
                             ? "bg-[#162B4D] text-white"
                             : "bg-[#E2E8F0]/60 text-[#334155] hover:bg-[#E2E8F0]"
@@ -587,7 +587,7 @@ export function ExecutionTicket({
                 </div>
 
                 {exceedsStatutoryCap && compParParsed && (
-                  <p className="text-[13px] text-[#92400E] bg-[#FFFBEB] rounded-lg px-3.5 py-2.5 leading-relaxed">
+                  <p className="text-sm text-[#92400E] bg-[#FFFBEB] rounded-lg px-3.5 py-2.5 leading-relaxed">
                     Orders above the 35% limit are automatically capped; the excess{" "}
                     <span className="font-num font-semibold">
                       {formatUsd(
@@ -601,7 +601,7 @@ export function ExecutionTicket({
               </div>
 
               {/* Clean 3-Row Summary */}
-              <div className="pt-5 border-t border-[#E5E7EB] space-y-2.5 text-sm">
+              <div className="pt-5 border-t border-[#E5E7EB] space-y-2.5 text-[15px]">
                 <div className="flex justify-between">
                   <span className="text-[#64748B]">Estimated cost</span>
                   <span className="font-num font-semibold text-[#0F172A]">
@@ -652,7 +652,7 @@ export function ExecutionTicket({
               </p>
 
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between text-[13px]">
+                <div className="flex items-center justify-between text-sm">
                   <label className="text-[#475569]">Order amount</label>
                   <span className="text-[#64748B]">
                     Limit{" "}
@@ -687,7 +687,7 @@ export function ExecutionTicket({
                         key={v}
                         type="button"
                         onClick={() => setNonCompAmountStr(v)}
-                        className={`flex-1 py-1.5 rounded-md text-[13px] font-medium transition-colors ${
+                        className={`flex-1 py-2 rounded-md text-sm font-medium transition-colors ${
                           active
                             ? "bg-[#162B4D] text-white"
                             : "bg-[#E2E8F0]/60 text-[#334155] hover:bg-[#E2E8F0]"
@@ -700,7 +700,7 @@ export function ExecutionTicket({
                 </div>
               </div>
 
-              <div className="pt-5 border-t border-[#E5E7EB] space-y-2.5 text-sm">
+              <div className="pt-5 border-t border-[#E5E7EB] space-y-2.5 text-[15px]">
                 <div className="flex justify-between">
                   <span className="text-[#64748B]">Execution price</span>
                   <span className="font-medium text-[#0F172A]">
@@ -725,7 +725,7 @@ export function ExecutionTicket({
 
           {/* Quiet Footer Row */}
           <div className="pt-4 border-t border-[#E5E7EB] space-y-3">
-            <div className="flex items-center justify-between gap-2 text-[13px] text-[#64748B]">
+            <div className="flex items-center justify-between gap-2 text-sm text-[#64748B]">
               <span>Encrypted locally before sending</span>
               <button
                 type="button"
@@ -737,7 +737,7 @@ export function ExecutionTicket({
             </div>
 
             {showDetails && (
-              <p className="text-[13px] text-[#475569] leading-relaxed">
+              <p className="text-sm text-[#475569] leading-relaxed">
                 Your bid rate and size are encrypted in your browser before submission. Only aggregate demand is verified at close; individual bids are visible solely to you and the designated compliance auditor.
               </p>
             )}
@@ -747,7 +747,7 @@ export function ExecutionTicket({
                 <button
                   type="button"
                   onClick={() => setShowAdminClose((v) => !v)}
-                  className="w-full flex items-center justify-between text-[13px] text-[#64748B] hover:text-[#0F172A] pt-1"
+                  className="w-full flex items-center justify-between text-sm text-[#64748B] hover:text-[#0F172A] pt-1"
                 >
                   <span>Issuer controls</span>
                   {showAdminClose ? (
@@ -758,7 +758,7 @@ export function ExecutionTicket({
                 </button>
                 {showAdminClose && (
                   <div className="mt-2.5 space-y-2.5">
-                    <p className="text-[13px] text-[#475569]">
+                    <p className="text-sm text-[#475569]">
                       {nowSec >= activeOffering.closeTimestamp
                         ? "Bidding window has closed. Trigger aggregate clearing."
                         : "Early close is available to begin aggregate clearing."}
@@ -806,7 +806,7 @@ export function ExecutionTicket({
             type="button"
             onClick={() => void handleFinalizeClearing()}
             disabled={!readiness.onBscTestnet || busy}
-            className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[15px] font-medium disabled:opacity-40 transition-colors"
+            className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[16px] font-medium disabled:opacity-40 transition-colors"
           >
             {busy ? "Verifying signatures..." : "Finalize Auction Results"}
           </button>
@@ -821,12 +821,12 @@ export function ExecutionTicket({
               <h3 className="text-[18px] font-semibold text-[#0F172A]">
                 Your Allocation
               </h3>
-              <p className="text-[13px] text-[#64748B] mt-0.5">
+              <p className="text-sm text-[#64748B] mt-0.5">
                 Closed {formatUtcDate(activeOffering.closeTimestamp)}
               </p>
             </div>
             <span
-              className={`text-[13px] font-medium ${
+              className={`text-sm font-medium ${
                 seriesState?.settled
                   ? "text-[#047857]"
                   : seriesState?.hasParticipated
@@ -844,7 +844,7 @@ export function ExecutionTicket({
             </span>
           </div>
 
-          <div className="py-4 border-y border-[#E5E7EB] space-y-2.5 text-sm">
+          <div className="py-4 border-y border-[#E5E7EB] space-y-2.5 text-[15px]">
             <div className="flex justify-between">
               <span className="text-[#64748B]">Clearing rate</span>
               <span className="font-num font-semibold text-[#047857]">
@@ -872,7 +872,7 @@ export function ExecutionTicket({
             <button
               type="button"
               onClick={readiness.connectWallet}
-              className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[15px] font-medium inline-flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[16px] font-medium inline-flex items-center justify-center gap-2 transition-colors"
             >
               <Wallet className="w-4 h-4" />
               Connect Wallet
@@ -884,7 +884,7 @@ export function ExecutionTicket({
               disabled={
                 !readiness.onBscTestnet || !seriesState?.hasParticipated || busy
               }
-              className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[15px] font-medium disabled:opacity-40 transition-colors"
+              className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[16px] font-medium disabled:opacity-40 transition-colors"
             >
               {seriesState?.hasParticipated
                 ? busy
@@ -894,7 +894,7 @@ export function ExecutionTicket({
             </button>
           ) : (
             <div className="space-y-4">
-              <div className="space-y-2 text-sm">
+              <div className="space-y-2 text-[15px]">
                 <div className="flex justify-between">
                   <span className="text-[#64748B]">Note allocation</span>
                   <span className="font-num font-semibold text-[#0F172A]">
@@ -916,7 +916,7 @@ export function ExecutionTicket({
                 type="button"
                 onClick={() => void handleDecryptReceipt()}
                 disabled={!readiness.onBscTestnet || busy}
-                className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[15px] font-medium inline-flex items-center justify-center gap-2 transition-colors"
+                className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[16px] font-medium inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <Unlock className="w-4 h-4" />
                 {busy
@@ -931,7 +931,7 @@ export function ExecutionTicket({
           <button
             type="button"
             onClick={onOpenFinancing}
-            className="w-full h-11 rounded-lg border border-[#CBD5E1] bg-white hover:border-[#162B4D] px-4 text-sm font-medium text-[#0F172A] transition-colors inline-flex items-center justify-between"
+            className="w-full h-11 rounded-lg border border-[#CBD5E1] bg-white hover:border-[#162B4D] px-4 text-[15px] font-medium text-[#0F172A] transition-colors inline-flex items-center justify-between"
           >
             <span>Finance via Overnight Repo</span>
             <ArrowRight className="w-4 h-4 text-[#64748B]" />

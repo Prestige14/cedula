@@ -191,7 +191,7 @@ export function AuditAndIssuerView({
           <h1 className="font-serif text-[32px] sm:text-[36px] font-medium text-[#0F172A] leading-tight">
             Compliance &amp; Privacy
           </h1>
-          <p className="text-[15px] text-[#475569] mt-2">
+          <p className="text-[16px] text-[#475569] mt-2">
             Selective regulatory verification without exposing private dealer bids.
           </p>
         </div>
@@ -227,27 +227,27 @@ export function AuditAndIssuerView({
             </select>
           </div>
 
-          <p className="text-sm text-[#475569] leading-relaxed">
+          <p className="text-[15px] text-[#475569] leading-relaxed">
             Each bid grants read permission solely to the bidder and the offering&apos;s designated auditor. Auditors can confirm concentration limits without exposing the order book to competing institutions.
           </p>
 
           <div className="grid grid-cols-2 gap-6 py-4 border-y border-[#E5E7EB]">
             <div>
-              <div className="text-[13px] text-[#64748B]">Designated auditor</div>
-              <div className="font-num text-sm font-semibold text-[#0F172A] mt-1">
+              <div className="text-sm text-[#64748B]">Designated auditor</div>
+              <div className="font-num text-[15px] font-semibold text-[#0F172A] mt-1">
                 {formatAddress(activeOffering.auditor)}
               </div>
             </div>
             <div>
-              <div className="text-[13px] text-[#64748B]">35% bidder limit</div>
-              <div className="font-num text-sm font-semibold text-[#0F172A] mt-1">
+              <div className="text-sm text-[#64748B]">35% bidder limit</div>
+              <div className="font-num text-[15px] font-semibold text-[#0F172A] mt-1">
                 {formatUsd(activeOffering.maxCompetitiveAward, 2)}
               </div>
             </div>
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-[13px]">
+            <div className="flex items-center justify-between text-sm">
               <label className="text-[#475569]">Bidder wallet address</label>
               <button
                 type="button"
@@ -261,7 +261,7 @@ export function AuditAndIssuerView({
               type="text"
               value={auditTarget}
               onChange={(e) => setAuditTarget(e.target.value)}
-              className="field-input w-full px-4 h-11 font-num text-sm"
+              className="field-input w-full px-4 h-11 font-num text-[15px]"
             />
           </div>
 
@@ -269,7 +269,7 @@ export function AuditAndIssuerView({
             <button
               type="button"
               onClick={readiness.connectWallet}
-              className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[15px] font-medium inline-flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[16px] font-medium inline-flex items-center justify-center gap-2 transition-colors"
             >
               <Wallet className="w-4 h-4" />
               Connect Auditor Wallet
@@ -279,7 +279,7 @@ export function AuditAndIssuerView({
               type="button"
               onClick={() => void handleAuditorDecrypt()}
               disabled={!readiness.onBscTestnet || busy}
-              className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[15px] font-medium disabled:opacity-40 transition-colors"
+              className="w-full h-12 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[16px] font-medium disabled:opacity-40 transition-colors"
             >
               {busy ? "Verifying permissions..." : "Verify Bidder Record"}
             </button>
@@ -371,7 +371,7 @@ export function AuditAndIssuerView({
             {PRIVACY_GUARANTEES.map((row) => (
               <div
                 key={row.item}
-                className="py-4 grid grid-cols-1 sm:grid-cols-12 gap-2 text-sm"
+                className="py-4 grid grid-cols-1 sm:grid-cols-12 gap-2 text-[15px]"
               >
                 <div className="sm:col-span-5 font-medium text-[#0F172A]">
                   {row.item}
@@ -387,17 +387,17 @@ export function AuditAndIssuerView({
 
       {/* Collapsible Developer Specification & On-Chain Proofs */}
       <details className="group border-t border-[#E5E7EB] pt-6">
-        <summary className="list-none flex items-center justify-between cursor-pointer text-sm font-medium text-[#334155] hover:text-[#162B4D]">
+        <summary className="list-none flex items-center justify-between cursor-pointer text-[15px] font-medium text-[#334155] hover:text-[#162B4D]">
           <span>Technical Specification &amp; On-Chain Proofs</span>
           <ChevronDown className="w-4 h-4 text-[#64748B] transition-transform group-open:rotate-180" />
         </summary>
 
         <div className="pt-5 space-y-6">
-          <p className="text-sm text-[#475569] max-w-2xl leading-relaxed">
+          <p className="text-[15px] text-[#475569] max-w-2xl leading-relaxed">
             Built on Zama FHEVM v0.14 and ERC-7984 confidential tokens deployed on BNB Smart Chain Testnet (Chain ID 97). Aggregate demand totals are verified on-chain via threshold KMS signatures.
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 text-[15px]">
             {[
               {
                 label: "Cedula Desk",

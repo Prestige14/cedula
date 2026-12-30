@@ -16,15 +16,15 @@ interface YieldAndDemandChartProps {
 }
 
 const SVG_W = 680;
-const SVG_H = 200;
+const SVG_H = 212;
 const PAD_LEFT = 12;
 const PAD_RIGHT = 12;
-const PAD_TOP = 32;
-const PAD_BOTTOM = 32;
+const PAD_TOP = 36;
+const PAD_BOTTOM = 36;
 const PLOT_W = SVG_W - PAD_LEFT - PAD_RIGHT;
 const PLOT_H = SVG_H - PAD_TOP - PAD_BOTTOM;
 
-const FINAL_PAD_LEFT = 56;
+const FINAL_PAD_LEFT = 64;
 const FINAL_PAD_RIGHT = 12;
 const FINAL_PLOT_W = SVG_W - FINAL_PAD_LEFT - FINAL_PAD_RIGHT;
 
@@ -132,10 +132,10 @@ export function YieldAndDemandChart({
     return (
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
-          <h2 className="text-[15px] font-semibold text-[#0F172A]">
+          <h2 className="text-[16px] font-semibold text-[#0F172A]">
             Cleared Demand Distribution
           </h2>
-          <div className="text-sm text-[#475569] flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="text-[15px] text-[#475569] flex flex-wrap items-center gap-x-3 gap-y-1">
             {activeInfo ? (
               <>
                 <span className="font-medium text-[#0F172A]">{activeInfo.title}</span>
@@ -195,9 +195,9 @@ export function YieldAndDemandChart({
               />
               <text
                 x={FINAL_PAD_LEFT - 10}
-                y={yt.y + 4}
+                y={yt.y + 4.5}
                 textAnchor="end"
-                className="fill-[#64748B] text-[12px]"
+                className="fill-[#64748B] text-[13.5px]"
                 style={{ fontFamily: "IBM Plex Mono, monospace" }}
               >
                 {yt.label}
@@ -216,9 +216,9 @@ export function YieldAndDemandChart({
           />
           <text
             x={clampedTagX + tagW / 2}
-            y={18}
+            y={20}
             textAnchor="middle"
-            className="fill-[#047857] text-[12px] font-medium"
+            className="fill-[#047857] text-[13.5px] font-medium"
             style={{ fontFamily: "IBM Plex Mono, monospace" }}
           >
             Stop-out {formatBpsPct(res.highRateBps, 2)}
@@ -253,9 +253,9 @@ export function YieldAndDemandChart({
             />
             <text
               x={getXCenter(0)}
-              y={SVG_H - 8}
+              y={SVG_H - 9}
               textAnchor="middle"
-              className="fill-[#475569] text-[12px] font-medium"
+              className="fill-[#475569] text-[13.5px] font-medium"
               style={{ fontFamily: "IBM Plex Sans, sans-serif" }}
             >
               NC
@@ -311,12 +311,12 @@ export function YieldAndDemandChart({
                 {showLabel && (
                   <text
                     x={cx}
-                    y={SVG_H - 8}
+                    y={SVG_H - 9}
                     textAnchor="middle"
                     className={
                       isStopOut
-                        ? "fill-[#047857] text-[12px] font-semibold"
-                        : "fill-[#64748B] text-[12px]"
+                        ? "fill-[#047857] text-[13.5px] font-semibold"
+                        : "fill-[#64748B] text-[13.5px]"
                     }
                     style={{ fontFamily: "IBM Plex Mono, monospace" }}
                   >
@@ -328,7 +328,7 @@ export function YieldAndDemandChart({
           })}
         </svg>
 
-        <div className="mt-3 flex flex-wrap items-center gap-6 text-[13px] text-[#64748B]">
+        <div className="mt-3 flex flex-wrap items-center gap-6 text-sm text-[#64748B]">
           <span className="inline-flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-[2px] bg-[#162B4D]" />
             Non-competitive
@@ -368,13 +368,13 @@ export function YieldAndDemandChart({
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
         <div>
-          <div className="text-[13px] text-[#64748B]">Bid discount rate</div>
-          <div className="font-num text-[28px] font-semibold text-[#162B4D] leading-none mt-1.5">
+          <div className="text-sm text-[#64748B]">Bid discount rate</div>
+          <div className="font-num text-[30px] font-semibold text-[#162B4D] leading-none mt-1.5">
             {formatBpsPct(activePoint.rateBps, 2)}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-6 text-sm text-[#475569]">
+        <div className="flex flex-wrap items-center gap-6 text-[15px] text-[#475569]">
           <div>
             <span className="text-[#64748B]">Issue price </span>
             <strong
@@ -419,8 +419,8 @@ export function YieldAndDemandChart({
 
           const calloutText = `+$${pt.discountPer100k.toLocaleString("en-US")} / $100k`;
           const clampedCalloutX = Math.max(
-            PAD_LEFT + 60,
-            Math.min(SVG_W - PAD_RIGHT - 60, cx)
+            PAD_LEFT + 76,
+            Math.min(SVG_W - PAD_RIGHT - 76, cx)
           );
 
           return (
@@ -451,14 +451,13 @@ export function YieldAndDemandChart({
                     ? "#334155"
                     : "#E2E8F0"
                 }
-                style={{ transition: "fill 120ms ease" }}
               />
               {(isHovered || (hoveredTick === null && isSelected)) && (
                 <g className="pointer-events-none">
                   <line
                     x1={cx}
                     x2={cx}
-                    y1={22}
+                    y1={24}
                     y2={barY - 4}
                     stroke={isSelected ? "#162B4D" : "#94A3B8"}
                     strokeWidth="1"
@@ -467,12 +466,12 @@ export function YieldAndDemandChart({
                   />
                   <text
                     x={clampedCalloutX}
-                    y={15}
+                    y={16}
                     textAnchor="middle"
                     className={
                       isSelected
-                        ? "fill-[#162B4D] text-[12px] font-semibold"
-                        : "fill-[#334155] text-[12px] font-medium"
+                        ? "fill-[#162B4D] text-[13.5px] font-semibold"
+                        : "fill-[#334155] text-[13.5px] font-medium"
                     }
                     style={{ fontFamily: "IBM Plex Mono, monospace" }}
                   >
@@ -485,12 +484,12 @@ export function YieldAndDemandChart({
                 (isSelected || !ticks.some((o) => o.tick === selectedTick && Math.abs(o.tick - pt.tick) === 1)) && (
                   <text
                     x={cx}
-                    y={SVG_H - 8}
+                    y={SVG_H - 9}
                     textAnchor="middle"
                     className={
                       isSelected
-                        ? "fill-[#162B4D] text-[12px] font-semibold"
-                        : "fill-[#64748B] text-[12px]"
+                        ? "fill-[#162B4D] text-[13.5px] font-semibold"
+                        : "fill-[#64748B] text-[13.5px]"
                     }
                     style={{ fontFamily: "IBM Plex Mono, monospace" }}
                   >
@@ -503,7 +502,7 @@ export function YieldAndDemandChart({
         })}
       </svg>
 
-      <p className="text-[13px] text-[#64748B] mt-3">
+      <p className="text-sm text-[#64748B] mt-3">
         Click any rate column to set your bid. Order book depth stays encrypted until close.
       </p>
     </div>

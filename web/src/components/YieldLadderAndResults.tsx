@@ -147,7 +147,7 @@ export function YieldLadderAndResults({
                 key={off.seriesId.toString()}
                 type="button"
                 onClick={() => onSelectSeries(off.seriesId)}
-                className={`pb-3 inline-flex items-center gap-2 text-sm font-medium border-b-2 -mb-px whitespace-nowrap transition-colors ${
+                className={`pb-3 inline-flex items-center gap-2 text-[15px] font-medium border-b-2 -mb-px whitespace-nowrap transition-colors ${
                   active
                     ? "border-[#162B4D] text-[#0F172A]"
                     : "border-transparent text-[#64748B] hover:text-[#0F172A]"
@@ -173,7 +173,7 @@ export function YieldLadderAndResults({
           href={bscScanAddress(activeOffering.bondToken)}
           target="_blank"
           rel="noreferrer"
-          className="pb-3 inline-flex items-center gap-1 text-[13px] text-[#64748B] hover:text-[#162B4D] whitespace-nowrap transition-colors"
+          className="pb-3 inline-flex items-center gap-1 text-sm text-[#64748B] hover:text-[#162B4D] whitespace-nowrap transition-colors"
         >
           <span>View contract</span>
           <ExternalLink className="w-3.5 h-3.5" />
@@ -185,7 +185,7 @@ export function YieldLadderAndResults({
         <h1 className="font-serif text-[32px] sm:text-[36px] font-medium text-[#0F172A] leading-[1.15] tracking-tight">
           {activeOffering.name}
         </h1>
-        <p className="text-[15px] text-[#475569] mt-2">
+        <p className="text-[16px] text-[#475569] mt-2">
           Single-price sealed-bid auction · {activeOffering.termDays}-day discount note
         </p>
       </div>
@@ -195,34 +195,34 @@ export function YieldLadderAndResults({
         {isFinalized ? (
           <>
             <div>
-              <div className="text-[13px] text-[#64748B] mb-1.5">Clearing rate</div>
-              <div className="font-num text-[24px] xl:text-[28px] font-semibold text-[#047857] leading-tight whitespace-nowrap">
+              <div className="text-sm text-[#64748B] mb-1.5">Clearing rate</div>
+              <div className="font-num text-[26px] xl:text-[28px] font-semibold text-[#047857] leading-tight whitespace-nowrap">
                 {formatBpsPct(res.highRateBps, 3)}
               </div>
-              <div className="text-[13px] text-[#64748B] mt-1 whitespace-nowrap">
+              <div className="text-sm text-[#64748B] mt-1 whitespace-nowrap">
                 Single stop-out rate
               </div>
             </div>
 
             <div>
-              <div className="text-[13px] text-[#64748B] mb-1.5">Issue price</div>
+              <div className="text-sm text-[#64748B] mb-1.5">Issue price</div>
               <div
-                className="font-num text-[24px] xl:text-[28px] font-semibold text-[#0F172A] leading-tight whitespace-nowrap"
+                className="font-num text-[26px] xl:text-[28px] font-semibold text-[#0F172A] leading-tight whitespace-nowrap"
                 title={`$${formatPricePer100(res.pricePer100)} per $100 par`}
               >
                 {formatShortPrice(res.pricePer100)}
               </div>
-              <div className="text-[13px] text-[#64748B] mt-1 whitespace-nowrap">
+              <div className="text-sm text-[#64748B] mt-1 whitespace-nowrap">
                 Per $100 par
               </div>
             </div>
 
             <div>
-              <div className="text-[13px] text-[#64748B] mb-1.5">Bid-to-cover</div>
-              <div className="font-num text-[24px] xl:text-[28px] font-semibold text-[#0F172A] leading-tight whitespace-nowrap">
+              <div className="text-sm text-[#64748B] mb-1.5">Bid-to-cover</div>
+              <div className="font-num text-[26px] xl:text-[28px] font-semibold text-[#0F172A] leading-tight whitespace-nowrap">
                 {formatBidToCover(res.bidToCoverBps)}
               </div>
-              <div className="text-[13px] text-[#64748B] mt-1 whitespace-nowrap">
+              <div className="text-sm text-[#64748B] mt-1 whitespace-nowrap">
                 Allotted at high: {formatBpsPct(res.allottedAtHighBps, 0)}
               </div>
             </div>
@@ -230,31 +230,31 @@ export function YieldLadderAndResults({
         ) : (
           <>
             <div>
-              <div className="text-[13px] text-[#64748B] mb-1.5">Offering size</div>
-              <div className="font-num text-[24px] xl:text-[28px] font-semibold text-[#0F172A] leading-tight whitespace-nowrap">
+              <div className="text-sm text-[#64748B] mb-1.5">Offering size</div>
+              <div className="font-num text-[26px] xl:text-[28px] font-semibold text-[#0F172A] leading-tight whitespace-nowrap">
                 {formatUsd(activeOffering.offeringAmount, 0)}
               </div>
-              <div className="text-[13px] text-[#64748B] mt-1 whitespace-nowrap">
+              <div className="text-sm text-[#64748B] mt-1 whitespace-nowrap">
                 35% bidder limit
               </div>
             </div>
 
             <div>
-              <div className="text-[13px] text-[#64748B] mb-1.5">Discount rate range</div>
-              <div className="font-num text-[24px] xl:text-[28px] font-semibold text-[#0F172A] leading-tight whitespace-nowrap">
+              <div className="text-sm text-[#64748B] mb-1.5">Discount rate range</div>
+              <div className="font-num text-[26px] xl:text-[28px] font-semibold text-[#0F172A] leading-tight whitespace-nowrap">
                 {formatBpsPct(minRate, 2)}–{formatBpsPct(maxRate, 2)}
               </div>
-              <div className="text-[13px] text-[#64748B] mt-1 whitespace-nowrap">
+              <div className="text-sm text-[#64748B] mt-1 whitespace-nowrap">
                 {activeOffering.tickStepBps} bps increments
               </div>
             </div>
 
             <div>
-              <div className="text-[13px] text-[#64748B] mb-1.5">Closes in</div>
-              <div className="font-num text-[24px] xl:text-[28px] font-semibold text-[#0F172A] leading-tight whitespace-nowrap">
+              <div className="text-sm text-[#64748B] mb-1.5">Closes in</div>
+              <div className="font-num text-[26px] xl:text-[28px] font-semibold text-[#0F172A] leading-tight whitespace-nowrap">
                 {remainingLabel}
               </div>
-              <div className="text-[13px] text-[#64748B] mt-1 whitespace-nowrap">
+              <div className="text-sm text-[#64748B] mt-1 whitespace-nowrap">
                 {formatShortDate(activeOffering.closeTimestamp)} UTC
               </div>
             </div>
@@ -279,7 +279,7 @@ export function YieldLadderAndResults({
                 key={t.id}
                 type="button"
                 onClick={() => onChangeDetailTab(t.id)}
-                className={`py-3 text-sm font-medium border-b-2 -mb-px whitespace-nowrap transition-colors ${
+                className={`py-3 text-[15px] font-medium border-b-2 -mb-px whitespace-nowrap transition-colors ${
                   active
                     ? "border-[#162B4D] text-[#162B4D]"
                     : "border-transparent text-[#64748B] hover:text-[#0F172A]"
@@ -299,7 +299,7 @@ export function YieldLadderAndResults({
                 <h3 className="font-serif text-[22px] font-medium text-[#0F172A]">
                   Auction Clearing Announcement
                 </h3>
-                <p className="text-sm text-[#64748B] mt-1">
+                <p className="text-[15px] text-[#64748B] mt-1">
                   Aggregate demand verified by threshold signatures. Individual bids remain confidential.
                 </p>
               </div>
@@ -308,65 +308,71 @@ export function YieldLadderAndResults({
                   href={DEPLOYMENT_TX_LINKS.finalizeClearingSeries1}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[#047857] hover:underline shrink-0"
+                  className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#047857] hover:underline shrink-0"
                 >
                   View proof
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink className="w-4 h-4" />
                 </a>
               )}
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pb-6 border-b border-[#E5E7EB]">
               <div>
-                <div className="text-[13px] text-[#64748B]">Stop-out rate</div>
-                <div className="font-num text-[20px] font-semibold text-[#047857] mt-1">
+                <div className="text-sm text-[#64748B]">Stop-out rate</div>
+                <div className="font-num text-[22px] font-semibold text-[#047857] mt-1">
                   {formatBpsPct(res.highRateBps, 3)}
                 </div>
               </div>
               <div>
-                <div className="text-[13px] text-[#64748B]">Median rate</div>
-                <div className="font-num text-[20px] font-semibold text-[#0F172A] mt-1">
+                <div className="text-sm text-[#64748B]">Median rate</div>
+                <div className="font-num text-[22px] font-semibold text-[#0F172A] mt-1">
                   {formatBpsPct(res.medianRateBps, 3)}
                 </div>
               </div>
               <div>
-                <div className="text-[13px] text-[#64748B]">Low rate</div>
-                <div className="font-num text-[20px] font-semibold text-[#0F172A] mt-1">
+                <div className="text-sm text-[#64748B]">Low rate</div>
+                <div className="font-num text-[22px] font-semibold text-[#0F172A] mt-1">
                   {formatBpsPct(res.lowRateBps, 3)}
                 </div>
               </div>
               <div>
-                <div className="text-[13px] text-[#64748B]">Annualized yield</div>
-                <div className="font-num text-[20px] font-semibold text-[#0F172A] mt-1">
+                <div className="text-sm text-[#64748B]">Annualized yield</div>
+                <div className="font-num text-[22px] font-semibold text-[#0F172A] mt-1">
                   {formatMilliPct(res.investmentRateMilliPct)}
                 </div>
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm border-collapse">
+            <div className="overflow-x-clip">
+              <table className="w-full text-[15px] border-separate border-spacing-0">
                 <thead>
-                  <tr className="border-b border-[#E5E7EB] text-[#64748B]">
-                    <th className="py-3 text-left font-medium">Order class</th>
-                    <th className="py-3 text-right font-medium">Tendered</th>
-                    <th className="py-3 text-right font-medium">Accepted</th>
+                  <tr>
+                    <th className="sticky top-[108px] sm:top-16 z-20 bg-white/95 backdrop-blur-[2px] border-b border-[#E5E7EB] py-3.5 text-left text-sm font-semibold text-[#475569]">
+                      Order class
+                    </th>
+                    <th className="sticky top-[108px] sm:top-16 z-20 bg-white/95 backdrop-blur-[2px] border-b border-[#E5E7EB] py-3.5 text-right text-sm font-semibold text-[#475569]">
+                      Tendered
+                    </th>
+                    <th className="sticky top-[108px] sm:top-16 z-20 bg-white/95 backdrop-blur-[2px] border-b border-[#E5E7EB] py-3.5 text-right text-sm font-semibold text-[#475569]">
+                      Accepted
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="font-num divide-y divide-[#F1F5F9]">
+                <tbody className="font-num">
                   <tr>
-                    <td className="py-3 font-sans text-[#0F172A]">Competitive</td>
-                    <td className="py-3 text-right text-[#334155]">{formatUsd(res.clearCompTotal, 2)}</td>
-                    <td className="py-3 text-right text-[#0F172A] font-medium">{formatUsd(res.acceptedComp, 2)}</td>
+                    <td className="py-3.5 font-sans text-[#0F172A] border-b border-[#F1F5F9]">Competitive</td>
+                    <td className="py-3.5 text-right text-[#334155] border-b border-[#F1F5F9]">{formatUsd(res.clearCompTotal, 2)}</td>
+                    <td className="py-3.5 text-right text-[#0F172A] font-medium border-b border-[#F1F5F9]">{formatUsd(res.acceptedComp, 2)}</td>
                   </tr>
                   <tr>
-                    <td className="py-3 font-sans text-[#0F172A]">Non-competitive</td>
-                    <td className="py-3 text-right text-[#334155]">{formatUsd(res.clearNonCompTotal, 2)}</td>
-                    <td className="py-3 text-right text-[#0F172A] font-medium">{formatUsd(res.acceptedNonComp, 2)}</td>
+                    <td className="py-3.5 font-sans text-[#0F172A] border-b border-[#F1F5F9]">Non-competitive</td>
+                    <td className="py-3.5 text-right text-[#334155] border-b border-[#F1F5F9]">{formatUsd(res.clearNonCompTotal, 2)}</td>
+                    <td className="py-3.5 text-right text-[#0F172A] font-medium border-b border-[#F1F5F9]">{formatUsd(res.acceptedNonComp, 2)}</td>
                   </tr>
-                  <tr className="border-t border-[#CBD5E1] font-semibold">
-                    <td className="py-3 font-sans text-[#0F172A]">Total</td>
-                    <td className="py-3 text-right text-[#0F172A]">{formatUsd(totalTendered, 2)}</td>
-                    <td className="py-3 text-right text-[#0F172A]">{formatUsd(totalAccepted, 2)}</td>
+                  <tr className="font-semibold">
+                    <td className="py-3.5 font-sans text-[#0F172A] border-t border-[#CBD5E1]">Total</td>
+                    <td className="py-3.5 text-right text-[#0F172A] border-t border-[#CBD5E1]">{formatUsd(totalTendered, 2)}</td>
+                    <td className="py-3.5 text-right text-[#0F172A] border-t border-[#CBD5E1]">{formatUsd(totalAccepted, 2)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -374,21 +380,27 @@ export function YieldLadderAndResults({
           </div>
         )}
 
-        {/* RATE SCHEDULE / CLEARED BOOK (Zero Tick IDs, Zero Sealed Spam) */}
+        {/* RATE SCHEDULE / CLEARED BOOK (Zero Tick IDs, Sticky Table Header) */}
         {detailTab === "schedule" && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm border-collapse">
+          <div className="overflow-x-clip">
+            <table className="w-full text-[15px] border-separate border-spacing-0">
               <thead>
-                <tr className="border-b border-[#E5E7EB] text-[#64748B]">
-                  <th className="py-3 text-left font-medium">Discount Rate</th>
-                  <th className="py-3 text-right font-medium">Issue Price</th>
-                  <th className="py-3 text-right font-medium">Annualized Yield</th>
-                  <th className="py-3 text-right font-medium w-[180px]">
+                <tr>
+                  <th className="sticky top-[108px] sm:top-16 z-20 bg-white/95 backdrop-blur-[2px] border-b border-[#E5E7EB] py-3.5 pl-3 pr-3 text-left text-sm font-semibold text-[#475569]">
+                    Discount Rate
+                  </th>
+                  <th className="sticky top-[108px] sm:top-16 z-20 bg-white/95 backdrop-blur-[2px] border-b border-[#E5E7EB] py-3.5 px-3 text-right text-sm font-semibold text-[#475569]">
+                    Issue Price
+                  </th>
+                  <th className="sticky top-[108px] sm:top-16 z-20 bg-white/95 backdrop-blur-[2px] border-b border-[#E5E7EB] py-3.5 px-3 text-right text-sm font-semibold text-[#475569]">
+                    Annualized Yield
+                  </th>
+                  <th className="sticky top-[108px] sm:top-16 z-20 bg-white/95 backdrop-blur-[2px] border-b border-[#E5E7EB] py-3.5 pl-3 pr-2 text-right text-sm font-semibold text-[#475569] w-[180px]">
                     {isFinalized ? "Cleared Demand" : ""}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9]">
+              <tbody>
                 {Array.from({ length: NUM_TICKS }, (_, tick) => {
                   const rateBps =
                     activeOffering.baseRateBps + tick * activeOffering.tickStepBps;
@@ -402,6 +414,8 @@ export function YieldLadderAndResults({
                     isFinalized && bucketVal > 0n
                       ? Math.max(6, Number((bucketVal * 100n) / maxBucketDemand))
                       : 0;
+                  const isLast = tick === NUM_TICKS - 1;
+                  const cellBorder = isLast ? "" : "border-b border-[#F1F5F9]";
 
                   return (
                     <tr
@@ -421,26 +435,26 @@ export function YieldLadderAndResults({
                           : ""
                       }`}
                     >
-                      <td className="py-3 pl-3 pr-3 font-num font-medium text-[#0F172A]">
+                      <td className={`py-3.5 pl-3 pr-3 font-num font-medium text-[#0F172A] ${cellBorder}`}>
                         <span className="inline-flex items-center gap-2.5">
                           <span>{formatBpsPct(m.rateBps, 2)}</span>
                           {isStopOut && (
-                            <span className="font-sans text-[12px] font-medium text-[#047857]">
+                            <span className="font-sans text-[13px] font-medium text-[#047857]">
                               Stop-out
                             </span>
                           )}
                         </span>
                       </td>
                       <td
-                        className="py-3 px-3 text-right font-num text-[#334155]"
+                        className={`py-3.5 px-3 text-right font-num text-[#334155] ${cellBorder}`}
                         title={`$${formatPricePer100(m.pricePer100)} per $100 par`}
                       >
                         {formatShortPrice(m.pricePer100)}
                       </td>
-                      <td className="py-3 px-3 text-right font-num text-[#475569]">
+                      <td className={`py-3.5 px-3 text-right font-num text-[#475569] ${cellBorder}`}>
                         {formatMilliPct(m.investmentRateMilliPct)}
                       </td>
-                      <td className="py-3 pl-3 pr-2 text-right">
+                      <td className={`py-3.5 pl-3 pr-2 text-right ${cellBorder}`}>
                         {isFinalized ? (
                           <div className="inline-flex items-center justify-end gap-3 w-full max-w-[180px] ml-auto">
                             <div className="hidden sm:block flex-1 h-1.5 rounded-full bg-[#E5E7EB] overflow-hidden">
@@ -454,7 +468,7 @@ export function YieldLadderAndResults({
                               )}
                             </div>
                             <span
-                              className={`font-num text-sm min-w-[78px] text-right ${
+                              className={`font-num text-[15px] min-w-[78px] text-right ${
                                 bucketVal > 0n
                                   ? "text-[#0F172A] font-medium"
                                   : "text-[#94A3B8]"
@@ -464,11 +478,11 @@ export function YieldLadderAndResults({
                             </span>
                           </div>
                         ) : isSelected ? (
-                          <span className="inline-flex items-center rounded-md bg-[#162B4D] text-white text-[12px] font-medium px-2.5 py-0.5">
+                          <span className="inline-flex items-center rounded-md bg-[#162B4D] text-white text-[13px] font-medium px-2.5 py-0.5">
                             Selected
                           </span>
                         ) : (
-                          <span className="hidden sm:inline opacity-0 group-hover:opacity-100 text-[13px] font-medium text-[#162B4D] transition-opacity">
+                          <span className="hidden sm:inline opacity-0 group-hover:opacity-100 text-sm font-medium text-[#162B4D] transition-opacity">
                             Select
                           </span>
                         )}
@@ -495,7 +509,7 @@ export function YieldLadderAndResults({
         {/* ISSUE TERMS */}
         {detailTab === "terms" && (
           <div className="py-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 text-[15px]">
               {[
                 ["Series symbol", activeOffering.symbol, true],
                 ["Tenor", `${activeOffering.termDays} days`, true],
@@ -560,7 +574,7 @@ export function YieldLadderAndResults({
               ))}
             </div>
 
-            <div className="pt-5 flex flex-wrap items-center gap-6 text-sm">
+            <div className="pt-5 flex flex-wrap items-center gap-6 text-[15px]">
               <a
                 href={bscScanAddress(activeOffering.bondToken)}
                 target="_blank"

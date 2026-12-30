@@ -86,7 +86,7 @@ export function TopBar({
                     key={item.id}
                     type="button"
                     onClick={() => onSelectWorkspace(item.id)}
-                    className={`relative h-full inline-flex items-center text-sm font-medium transition-colors ${
+                    className={`relative h-full inline-flex items-center text-[15px] font-medium transition-colors ${
                       active
                         ? "text-[#162B4D]"
                         : "text-[#64748B] hover:text-[#0F172A]"
@@ -107,7 +107,7 @@ export function TopBar({
               <button
                 type="button"
                 onClick={onOpenIssuerModal}
-                className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] text-[13px] font-medium h-10 px-3.5 hover:border-[#162B4D] transition-colors"
+                className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] text-sm font-medium h-10 px-3.5 hover:border-[#162B4D] transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 New Issuance
@@ -116,7 +116,7 @@ export function TopBar({
 
             {!readiness.isConnected ? (
               <>
-                <span className="hidden sm:inline-flex items-center gap-2 text-[13px] text-[#64748B] pr-1">
+                <span className="hidden sm:inline-flex items-center gap-2 text-sm text-[#64748B] pr-1">
                   <span className="h-2 w-2 rounded-full bg-[#047857]" />
                   BNB Testnet
                 </span>
@@ -124,7 +124,7 @@ export function TopBar({
                   type="button"
                   onClick={readiness.connectWallet}
                   disabled={readiness.isConnecting}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#162B4D] text-white text-sm font-medium h-10 px-4 hover:bg-[#0F1F3A] disabled:opacity-50 transition-colors"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#162B4D] text-white text-[15px] font-medium h-10 px-4 hover:bg-[#0F1F3A] disabled:opacity-50 transition-colors"
                 >
                   <Wallet className="w-4 h-4" />
                   {readiness.isConnecting ? "Connecting..." : "Connect Wallet"}
@@ -157,7 +157,7 @@ export function TopBar({
                   type="button"
                   onClick={() => void readiness.handleJudgeFunding()}
                   disabled={readiness.fundingBusy}
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white h-10 px-3.5 text-[13px] font-medium text-[#334155] hover:border-[#162B4D] hover:text-[#0F172A] transition-colors disabled:opacity-50"
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white h-10 px-3.5 text-sm font-medium text-[#334155] hover:border-[#162B4D] hover:text-[#0F172A] transition-colors disabled:opacity-50"
                 >
                   <Coins className="w-4 h-4 text-[#B45309]" />
                   {readiness.fundingBusy ? "Minting..." : "Get Test cUSDC"}
@@ -167,7 +167,7 @@ export function TopBar({
                   <button
                     type="button"
                     onClick={() => setMenuOpen((o) => !o)}
-                    className="inline-flex items-center gap-2.5 rounded-lg border border-[#E2E8F0] bg-white h-10 px-3.5 text-[13px] hover:border-[#94A3B8] transition-colors"
+                    className="inline-flex items-center gap-2.5 rounded-lg border border-[#E2E8F0] bg-white h-10 px-3.5 text-sm hover:border-[#94A3B8] transition-colors"
                   >
                     <span className="hidden lg:inline-flex items-center gap-1.5 pr-2.5 border-r border-[#E5E7EB]">
                       <Lock className="w-3.5 h-3.5 text-[#047857]" />
@@ -191,10 +191,10 @@ export function TopBar({
                     <div className="absolute right-0 mt-2 w-80 rounded-xl bg-white border border-[#E5E7EB] shadow-lg overflow-hidden z-40">
                       <div className="px-5 py-4 border-b border-[#E5E7EB] bg-[#F8FAFC]">
                         <div className="flex items-center justify-between">
-                          <span className="text-[13px] text-[#64748B]">
+                          <span className="text-sm text-[#64748B]">
                             Connected wallet
                           </span>
-                          <span className="text-[13px] font-medium text-[#047857]">
+                          <span className="text-sm font-medium text-[#047857]">
                             BNB Testnet
                           </span>
                         </div>
@@ -285,7 +285,7 @@ export function TopBar({
                             <button
                               type="button"
                               onClick={() => void readiness.handleRevokePermit()}
-                              className="w-full rounded-lg border border-[#E5E7EB] bg-white text-[#475569] h-9 px-3 text-[13px] hover:text-[#991B1B] hover:border-[#FECACA] inline-flex items-center justify-center gap-1.5 transition-colors"
+                              className="w-full rounded-lg border border-[#E5E7EB] bg-white text-[#475569] h-9 px-3 text-sm hover:text-[#991B1B] hover:border-[#FECACA] inline-flex items-center justify-center gap-1.5 transition-colors"
                             >
                               <RefreshCw className="w-3.5 h-3.5" />
                               Revoke Viewing Permit
@@ -298,7 +298,7 @@ export function TopBar({
                               setMenuOpen(false);
                               disconnect();
                             }}
-                            className="w-full rounded-lg h-9 px-3 text-[13px] text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC] inline-flex items-center justify-center gap-1.5 transition-colors"
+                            className="w-full rounded-lg h-9 px-3 text-sm text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC] inline-flex items-center justify-center gap-1.5 transition-colors"
                           >
                             <LogOut className="w-3.5 h-3.5" />
                             Disconnect

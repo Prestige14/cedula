@@ -4,7 +4,7 @@ import { bscScanAddress, CONTRACTS, DEPLOYMENT_TX_LINKS } from "../lib/contracts
 export function ConfidentialityFooter() {
   return (
     <footer className="border-t border-[#E5E7EB] bg-white mt-16">
-      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-6 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#64748B]">
+      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-6 flex flex-wrap items-center justify-between gap-4 text-sm text-[#64748B]">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <span className="font-serif text-[16px] font-semibold text-[#0F172A]">
             Cedula
