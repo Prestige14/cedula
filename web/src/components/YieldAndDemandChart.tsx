@@ -357,9 +357,9 @@ export function YieldAndDemandChart({
   const barW = Math.min(28, colW * 0.68);
 
   const getBarHeight = (disc: number) => {
-    // Visual baseline scales clearly from 34% to 92% of plot height across offered rates
+    // Visual baseline scales clearly from 34% to 84% of plot height across offered rates
     const norm = (disc - minDisc) / span;
-    return PLOT_H * (0.34 + norm * 0.58);
+    return PLOT_H * (0.34 + norm * 0.50);
   };
 
   const labelTicks = new Set([0, 5, 10, 15]);
@@ -454,19 +454,31 @@ export function YieldAndDemandChart({
                 style={{ transition: "fill 120ms ease" }}
               />
               {(isHovered || (hoveredTick === null && isSelected)) && (
-                <text
-                  x={clampedCalloutX}
-                  y={Math.max(16, barY - 10)}
-                  textAnchor="middle"
-                  className={
-                    isSelected
-                      ? "fill-[#162B4D] text-[12px] font-semibold"
-                      : "fill-[#334155] text-[12px] font-medium"
-                  }
-                  style={{ fontFamily: "IBM Plex Mono, monospace" }}
-                >
-                  {calloutText}
-                </text>
+                <g className="pointer-events-none">
+                  <line
+                    x1={cx}
+                    x2={cx}
+                    y1={22}
+                    y2={barY - 4}
+                    stroke={isSelected ? "#162B4D" : "#94A3B8"}
+                    strokeWidth="1"
+                    strokeDasharray="2 3"
+                    opacity="0.45"
+                  />
+                  <text
+                    x={clampedCalloutX}
+                    y={15}
+                    textAnchor="middle"
+                    className={
+                      isSelected
+                        ? "fill-[#162B4D] text-[12px] font-semibold"
+                        : "fill-[#334155] text-[12px] font-medium"
+                    }
+                    style={{ fontFamily: "IBM Plex Mono, monospace" }}
+                  >
+                    {calloutText}
+                  </text>
+                </g>
               )}
               {isActiveLabel && (isSelected || labelTicks.has(pt.tick)) && (
                 // Avoid colliding label when selected is immediately adjacent to a fixed tick label

@@ -138,7 +138,7 @@ export function YieldLadderAndResults({
     <div className="space-y-8">
       {/* 1. Minimal Borderless Series Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E7EB]">
-        <div className="flex items-center gap-6 overflow-x-auto">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
           {offerings.map((off) => {
             const active = off.seriesId === activeOffering.seriesId;
             const offFinalized = off.phase === "Finalized";
@@ -271,7 +271,7 @@ export function YieldLadderAndResults({
 
       {/* 5. Clean Borderless Section Tabs */}
       <div>
-        <div className="flex items-center gap-6 border-b border-[#E5E7EB] overflow-x-auto">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-[#E5E7EB]">
           {detailTabs.map((t) => {
             const active = detailTab === t.id;
             return (
