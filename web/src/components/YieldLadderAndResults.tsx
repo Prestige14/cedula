@@ -3,7 +3,8 @@ import { ExternalLink } from "lucide-react";
 import type { Hex } from "viem";
 import type { OfferingView, RepoPositionView } from "../hooks/useDeskData.ts";
 import type { DeskReadinessController } from "../hooks/useDeskReadiness.ts";
-import { bscScanAddress, CONTRACTS, DEPLOYMENT_TX_LINKS } from "../lib/contracts.ts";
+import { useSeriesProofs } from "../hooks/useSeriesProofs.ts";
+import { bscScanAddress, CONTRACTS } from "../lib/contracts.ts";
 import {
   computeTickMetrics,
   formatAddress,
@@ -77,6 +78,7 @@ export function YieldLadderAndResults({
   isLoading,
 }: YieldLadderAndResultsProps) {
   const isFinalized = activeOffering?.phase === "Finalized";
+  const seriesProofs = useSeriesProofs(activeOffering?.seriesId);
 
   useEffect(() => {
     if (!activeOffering) return;
@@ -303,17 +305,15 @@ export function YieldLadderAndResults({
                   Aggregate demand verified by threshold signatures. Individual bids remain confidential.
                 </p>
               </div>
-              {activeOffering.seriesId === 1n && (
-                <a
-                  href={DEPLOYMENT_TX_LINKS.finalizeClearingSeries1}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#047857] hover:underline shrink-0"
-                >
-                  View proof
-                  <ExternalLink className="w-4 h-4" />
-                </a>
-              )}
+              <a
+                href={seriesProofs.clearingTx ?? bscScanAddress(CONTRACTS.cedulaDesk)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-[15px] font-medium text-[#047857] hover:underline shrink-0"
+              >
+                {seriesProofs.clearingTx ? "View proof" : "View contract events"}
+                <ExternalLink className="w-4 h-4" />
+              </a>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pb-6 border-b border-[#E5E7EB]">

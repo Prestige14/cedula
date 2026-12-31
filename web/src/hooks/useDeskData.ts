@@ -27,6 +27,7 @@ export interface OfferingView {
   auditor: Address;
   phase: PhaseName;
   nonCompHandle: Hex;
+  redemptionReserveHandle: Hex;
   bucketHandles: Hex[];
   clearingHandles: Hex[];
   clearingResults: {
@@ -115,7 +116,7 @@ export function useDeskOverview() {
 
       const offerings: OfferingView[] = await Promise.all(
         seriesIds.map(async (seriesId) => {
-          const [rawOff, results, clearingHandles, nonCompHandle, ...bucketHandles] =
+          const [rawOff, results, clearingHandles, nonCompHandle, redemptionReserveHandle, ...bucketHandles] =
             await Promise.all([
               publicClient.readContract({
                 address: CONTRACTS.cedulaDesk,
@@ -172,6 +173,12 @@ export function useDeskOverview() {
                 functionName: "getNonCompTotal",
                 args: [seriesId],
               }) as Promise<Hex>,
+              publicClient.readContract({
+                address: CONTRACTS.cedulaDesk,
+                abi: CEDULA_DESK_ABI,
+                functionName: "getRedemptionReserve",
+                args: [seriesId],
+              }) as Promise<Hex>,
               ...Array.from({ length: NUM_TICKS }, (_, tick) =>
                 publicClient.readContract({
                   address: CONTRACTS.cedulaDesk,
@@ -214,6 +221,7 @@ export function useDeskOverview() {
             auditor: rawOff.auditor,
             phase: PHASE_MAP[Number(rawOff.phase)] ?? "None",
             nonCompHandle: nonCompHandle ?? ZERO_HANDLE,
+            redemptionReserveHandle: redemptionReserveHandle ?? ZERO_HANDLE,
             bucketHandles: bucketHandles as Hex[],
             clearingHandles: [...clearingHandles],
             clearingResults: {

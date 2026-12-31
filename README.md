@@ -122,6 +122,23 @@ Verified on **BNB Smart Chain Testnet (`chainId: 97`)** with `@zama-fhe/sdk@3.10
 
 ---
 
+## Mainnet Readiness & Path to Production
+
+The web desk exposes the full on-chain lifecycle implemented in `CedulaDesk.sol` (zero dead contract paths):
+- **ERC-7984 Shield & Unshield (`Convert USDC ↔ cUSDC`):** Modal accessible from the TopBar & wallet menu powered by `@zama-fhe/sdk` `WrappedToken` (`shield()`, two-step `unshield()`, and automatic `getPendingUnshield()` / `resumeUnshield()` recovery).
+- **Primary Issuance & Uniform Settlement:** Double-encrypted competitive bidding (`euint8` tick + `euint64` par), non-competitive priority tenders, homomorphic 35% statutory cap (`FHE.min`), KMS aggregate clearing (`FHE.checkSignatures`), and uniform ERC-7984 settlement call graph.
+- **Maturity 1:1 Par Redemption:** Post-settlement `redeemAtMaturity` (confidential burn & 1:1 cUSDC payout) plus issuer `fundRedemptionReserve` directly inside the finalized offering's settlement slip.
+- **Confidential Overnight/Term Repo & Liquidation:** Embedded `Overnight Financing` tab on finalized offerings supporting `openRepo`, `repayRepo`, `fundRepoPool`, and permissionless `liquidateExpiredRepo` for overdue positions.
+- **Dynamic Per-Series Proof Indexing:** `useSeriesProofs` reads live `ClearingFinalized`, `TenderSettled`, `RepoOpened`, and `BondRedeemed` events on-chain for *every* series (not hardcoded to Series #1), with local tx caching and historical Series #1 fallback.
+
+### Production Hardening Checklist (Testnet → Mainnet)
+1. **Multisig Role Separation:** On BSC Testnet, Series #1–#2 share deployer wallet `0x9cc7…20f5` across issuer, auditor, and smoke dealer for rapid end-to-end verification. In production, enforce distinct Gnosis Safe multisigs for **Issuer (`owner`)**, **Independent Compliance Auditor (`auditor`)**, and **Liquidity Pool Admin** (the UI explicitly checks and surfaces role separation status per offering).
+2. **Canonical Audited ERC-7984 Wrapper:** Replace testnet `cUSDCMock` / `USDCMock` with Zama/issuer-audited mainnet ERC-7984 wrapped fiat-backed stablecoin contracts.
+3. **Automated Clearing & Liquidation Keepers:** Schedule keeper bots to call `requestClearingReveal` / `finalizeClearing` upon auction close and `liquidateExpiredRepo` on overdue financing positions.
+4. **Bytecode & Mathematical Verification:** `CedulaDesk.sol` runtime bytecode is `23,332 / 24,576 bytes` (below EIP-170 ceiling), with `6/6` Hardhat tests matching the 31 CFR Part 356 Golden Test Vector to **0 base-unit discrepancy** and HCU budgets well inside BSC Testnet limits (`20M tx / 5M depth`).
+
+---
+
 ## Quickstart (Local Development)
 
 ### 1. Contracts & Gate 1 Tests (Node.js 22+ / Hardhat 3 ESM)

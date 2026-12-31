@@ -17,10 +17,12 @@ import type {
 } from "../hooks/useDeskData.ts";
 import type { DeskReadinessController } from "../hooks/useDeskReadiness.ts";
 import { CEDULA_DESK_ABI } from "../lib/abis.ts";
+import { recordSeriesProofTx } from "../hooks/useSeriesProofs.ts";
 import { BSC_TESTNET_CHAIN_ID, bscScanTx, CONTRACTS } from "../lib/contracts.ts";
 import {
   computeRepoPreview,
   computeTickMetrics,
+  formatAddress,
   formatBpsPct,
   formatPricePer100,
   formatUsd,
@@ -87,6 +89,20 @@ export function RepoDeskView({
     [repoPositions, readiness.address, offering.seriesId]
   );
 
+  const nowSec = BigInt(Math.floor(Date.now() / 1000));
+
+  const expiredOtherRepos = useMemo(
+    () =>
+      repoPositions.filter(
+        (p) =>
+          p.seriesId === offering.seriesId &&
+          p.active &&
+          nowSec > p.maturityTimestamp &&
+          p.borrower.toLowerCase() !== (readiness.address ?? "").toLowerCase()
+      ),
+    [repoPositions, offering.seriesId, nowSec, readiness.address]
+  );
+
   const repoParParsed = parseUsdInput(repoAmountStr);
   const defaultMetrics = computeTickMetrics(
     offering.baseRateBps,
@@ -145,6 +161,7 @@ export function RepoDeskView({
         ],
       });
       await publicClient.waitForTransactionReceipt({ hash });
+      recordSeriesProofTx(offering.seriesId, "repo", hash);
       setLastTxHash(hash);
       setStatusMsg("Financing opened. Collateral pledged and cUSDC disbursed.");
       onRefresh();
@@ -277,6 +294,34 @@ export function RepoDeskView({
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : "Failed to repay financing."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleLiquidateRepo(repoId: bigint) {
+    if (!walletClient || !publicClient) return;
+    setErrorMsg(null);
+    setLastTxHash(null);
+    setBusy(true);
+    try {
+      setStatusMsg(`Liquidating expired position #${repoId.toString()}...`);
+      const hash = await walletClient.writeContract({
+        address: CONTRACTS.cedulaDesk,
+        abi: CEDULA_DESK_ABI,
+        functionName: "liquidateExpiredRepo",
+        args: [repoId],
+      });
+      await publicClient.waitForTransactionReceipt({ hash });
+      setLastTxHash(hash);
+      setStatusMsg(
+        `Expired position #${repoId.toString()} liquidated. Collateral transferred to pool owner.`
+      );
+      onRefresh();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to liquidate expired position."
       );
     } finally {
       setBusy(false);
@@ -533,6 +578,7 @@ export function RepoDeskView({
           <div className="divide-y divide-[#E5E7EB]">
             {userRepos.map((pos) => {
               const dec = decryptedRepos[pos.repoId.toString()];
+              const isExpired = pos.active && nowSec > pos.maturityTimestamp;
               return (
                 <div key={pos.repoId.toString()} className="py-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -546,10 +592,18 @@ export function RepoDeskView({
                     </div>
                     <span
                       className={`text-sm font-medium ${
-                        pos.active ? "text-[#047857]" : "text-[#64748B]"
+                        isExpired
+                          ? "text-[#B45309]"
+                          : pos.active
+                          ? "text-[#047857]"
+                          : "text-[#64748B]"
                       }`}
                     >
-                      {pos.active ? "Active" : "Closed"}
+                      {isExpired
+                        ? "Expired · Liquidatable"
+                        : pos.active
+                        ? "Active"
+                        : "Closed"}
                     </span>
                   </div>
 
@@ -584,7 +638,7 @@ export function RepoDeskView({
                       <Unlock className="w-4 h-4" />
                       {readiness.hasPermit ? "Reveal Details" : "Permit & Reveal"}
                     </button>
-                    {pos.active && (
+                    {pos.active && !isExpired && (
                       <button
                         type="button"
                         onClick={() => void handleRepayRepo(pos.repoId)}
@@ -594,6 +648,16 @@ export function RepoDeskView({
                         Repay &amp; Release Collateral
                       </button>
                     )}
+                    {isExpired && (
+                      <button
+                        type="button"
+                        onClick={() => void handleLiquidateRepo(pos.repoId)}
+                        disabled={!readiness.onBscTestnet || busy}
+                        className="rounded-lg bg-[#B45309] text-white px-4 h-10 text-sm font-medium hover:bg-[#92400E] disabled:opacity-40 transition-colors"
+                      >
+                        Liquidate Expired Collateral
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -601,6 +665,48 @@ export function RepoDeskView({
           </div>
         )}
       </div>
+
+      {/* Permissionless Expired Positions (only shown when overdue positions exist) */}
+      {expiredOtherRepos.length > 0 && (
+        <div className="pt-6 border-t border-[#E5E7EB] space-y-4">
+          <div>
+            <h4 className="text-[15px] font-semibold text-[#0F172A]">
+              Expired Positions (Permissionless Liquidation)
+            </h4>
+            <p className="text-sm text-[#64748B] mt-0.5">
+              Anyone may trigger liquidation of overdue collateral to return pledged notes to the pool owner.
+            </p>
+          </div>
+          <div className="divide-y divide-[#E5E7EB]">
+            {expiredOtherRepos.map((pos) => (
+              <div
+                key={pos.repoId.toString()}
+                className="py-4 flex flex-wrap items-center justify-between gap-4"
+              >
+                <div className="text-sm space-y-0.5">
+                  <div className="font-semibold text-[#0F172A]">
+                    Position #{pos.repoId.toString()} · Borrower{" "}
+                    <span className="font-num font-medium">
+                      {formatAddress(pos.borrower)}
+                    </span>
+                  </div>
+                  <div className="text-[#B45309] font-num">
+                    Matured {formatUtcDate(pos.maturityTimestamp)} · {pos.repoDays}-day term
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleLiquidateRepo(pos.repoId)}
+                  disabled={!readiness.onBscTestnet || busy}
+                  className="rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white px-4 h-10 text-sm font-medium disabled:opacity-40 transition-colors"
+                >
+                  Liquidate Collateral
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

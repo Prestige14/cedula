@@ -5,12 +5,12 @@ import type { Address, Hex } from "viem";
 import { usePublicClient } from "wagmi";
 import type { OfferingView } from "../hooks/useDeskData.ts";
 import type { DeskReadinessController } from "../hooks/useDeskReadiness.ts";
+import { useSeriesProofs } from "../hooks/useSeriesProofs.ts";
 import { CEDULA_DESK_ABI } from "../lib/abis.ts";
 import {
   BSC_TESTNET_CHAIN_ID,
   bscScanAddress,
   CONTRACTS,
-  DEPLOYMENT_TX_LINKS,
 } from "../lib/contracts.ts";
 import {
   formatAddress,
@@ -59,6 +59,7 @@ export function AuditAndIssuerView({
 }: AuditAndIssuerViewProps) {
   const publicClient = usePublicClient({ chainId: BSC_TESTNET_CHAIN_ID });
   const sdk = useZamaSDK();
+  const seriesProofs = useSeriesProofs(activeOffering?.seriesId);
 
   const isOwner = Boolean(
     readiness.address &&
@@ -231,19 +232,31 @@ export function AuditAndIssuerView({
             Each bid grants read permission solely to the bidder and the offering&apos;s designated auditor. Auditors can confirm concentration limits without exposing the order book to competing institutions.
           </p>
 
-          <div className="grid grid-cols-2 gap-6 py-4 border-y border-[#E5E7EB]">
-            <div>
-              <div className="text-sm text-[#64748B]">Designated auditor</div>
-              <div className="font-num text-[15px] font-semibold text-[#0F172A] mt-1">
-                {formatAddress(activeOffering.auditor)}
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-6 py-4 border-y border-[#E5E7EB]">
+              <div>
+                <div className="text-sm text-[#64748B]">Designated auditor</div>
+                <div className="font-num text-[15px] font-semibold text-[#0F172A] mt-1">
+                  {formatAddress(activeOffering.auditor)}
+                </div>
+              </div>
+              <div>
+                <div className="text-sm text-[#64748B]">35% bidder limit</div>
+                <div className="font-num text-[15px] font-semibold text-[#0F172A] mt-1">
+                  {formatUsd(activeOffering.maxCompetitiveAward, 2)}
+                </div>
               </div>
             </div>
-            <div>
-              <div className="text-sm text-[#64748B]">35% bidder limit</div>
-              <div className="font-num text-[15px] font-semibold text-[#0F172A] mt-1">
-                {formatUsd(activeOffering.maxCompetitiveAward, 2)}
-              </div>
-            </div>
+            {deskOwner &&
+            activeOffering.auditor.toLowerCase() === deskOwner.toLowerCase() ? (
+              <p className="text-sm text-[#92400E] bg-[#FFFBEB] rounded-lg px-3.5 py-2.5 leading-snug">
+                Testnet demo configuration: issuer and auditor share one address. Production requires distinct multisig signers.
+              </p>
+            ) : (
+              <p className="text-sm text-[#047857]">
+                Independent auditor verified (distinct from issuer wallet).
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -385,10 +398,10 @@ export function AuditAndIssuerView({
         </div>
       </div>
 
-      {/* Collapsible Developer Specification & On-Chain Proofs */}
+      {/* Collapsible Mainnet Readiness & On-Chain Proofs */}
       <details className="group border-t border-[#E5E7EB] pt-6">
         <summary className="list-none flex items-center justify-between cursor-pointer text-[15px] font-medium text-[#334155] hover:text-[#162B4D]">
-          <span>Technical Specification &amp; On-Chain Proofs</span>
+          <span>Mainnet Readiness &amp; On-Chain Proofs</span>
           <ChevronDown className="w-4 h-4 text-[#64748B] transition-transform group-open:rotate-180" />
         </summary>
 
@@ -396,6 +409,18 @@ export function AuditAndIssuerView({
           <p className="text-[15px] text-[#475569] max-w-2xl leading-relaxed">
             Built on Zama FHEVM v0.14 and ERC-7984 confidential tokens deployed on BNB Smart Chain Testnet (Chain ID 97). Aggregate demand totals are verified on-chain via threshold KMS signatures.
           </p>
+
+          <div className="space-y-2.5">
+            <h3 className="text-sm font-semibold text-[#0F172A]">
+              Path to Mainnet
+            </h3>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-2 text-sm text-[#475569] list-disc pl-5">
+              <li>Multisig role separation across Issuer, Auditor, and Liquidity Admin</li>
+              <li>Replace testnet wrappers with canonical audited ERC-7984 stablecoins</li>
+              <li>Automated keepers for auction clearing and overdue repo liquidation</li>
+              <li>EIP-170 runtime verified (23,332B / 24,576B) &amp; 31 CFR Part 356 golden vector (6/6 tests, 0 discrepancy)</li>
+            </ul>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 text-[15px]">
             {[
@@ -415,35 +440,50 @@ export function AuditAndIssuerView({
                 href: bscScanAddress(CONTRACTS.officialUSDCMock),
               },
               {
-                label: "Clearing Proof (Series #1)",
-                value: "View transaction",
-                href: DEPLOYMENT_TX_LINKS.finalizeClearingSeries1,
+                label: `Clearing Proof (${activeOffering.symbol})`,
+                value: seriesProofs.clearingTx ? "View transaction" : "Pending clearing",
+                href: seriesProofs.clearingTx,
               },
               {
-                label: "Settlement Proof (Series #1)",
-                value: "View transaction",
-                href: DEPLOYMENT_TX_LINKS.settleTenderSeries1,
+                label: `Settlement Proof (${activeOffering.symbol})`,
+                value: seriesProofs.settlementTx ? "View transaction" : "Not settled yet",
+                href: seriesProofs.settlementTx,
               },
               {
-                label: "Financing Proof (Series #1)",
-                value: "View transaction",
-                href: DEPLOYMENT_TX_LINKS.openRepoSeries1,
+                label: `Financing Proof (${activeOffering.symbol})`,
+                value: seriesProofs.repoTx ? "View transaction" : "No financing yet",
+                href: seriesProofs.repoTx,
               },
-            ].map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                target="_blank"
-                rel="noreferrer"
-                className="py-3.5 border-b border-[#F1F5F9] flex items-center justify-between gap-3 hover:text-[#162B4D] transition-colors"
-              >
-                <span className="text-[#64748B]">{item.label}</span>
-                <span className="inline-flex items-center gap-1.5 font-num font-medium text-[#0F172A] shrink-0">
-                  {item.value}
-                  <ExternalLink className="w-3.5 h-3.5 text-[#64748B]" />
-                </span>
-              </a>
-            ))}
+              {
+                label: `Redemption Proof (${activeOffering.symbol})`,
+                value: seriesProofs.redemptionTx ? "View transaction" : "At maturity",
+                href: seriesProofs.redemptionTx,
+              },
+            ].map((item) =>
+              item.href ? (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="py-3.5 border-b border-[#F1F5F9] flex items-center justify-between gap-3 hover:text-[#162B4D] transition-colors"
+                >
+                  <span className="text-[#64748B]">{item.label}</span>
+                  <span className="inline-flex items-center gap-1.5 font-num font-medium text-[#0F172A] shrink-0">
+                    {item.value}
+                    <ExternalLink className="w-3.5 h-3.5 text-[#64748B]" />
+                  </span>
+                </a>
+              ) : (
+                <div
+                  key={item.label}
+                  className="py-3.5 border-b border-[#F1F5F9] flex items-center justify-between gap-3"
+                >
+                  <span className="text-[#64748B]">{item.label}</span>
+                  <span className="text-[#94A3B8] shrink-0">{item.value}</span>
+                </div>
+              )
+            )}
           </div>
         </div>
       </details>

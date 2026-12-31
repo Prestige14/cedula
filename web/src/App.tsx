@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, ExternalLink, ShieldAlert, X } from "lucide-react";
 import { AuditAndIssuerView } from "./components/AuditAndIssuerView.tsx";
 import { ConfidentialityFooter } from "./components/ConfidentialityFooter.tsx";
+import { ConvertModal } from "./components/ConvertModal.tsx";
 import { ExecutionTicket } from "./components/ExecutionTicket.tsx";
 import { IssuerModal } from "./components/IssuerModal.tsx";
 import { TopBar, type WorkspaceTab } from "./components/TopBar.tsx";
@@ -23,6 +24,7 @@ export function App() {
   const [selectedTick, setSelectedTick] = useState<number>(9);
   const [detailTab, setDetailTab] = useState<DetailTab>("schedule");
   const [issuerModalOpen, setIssuerModalOpen] = useState(false);
+  const [convertModalOpen, setConvertModalOpen] = useState(false);
 
   useEffect(() => {
     if (selectedSeriesId === null && offerings.length > 0) {
@@ -67,6 +69,7 @@ export function App() {
         deskOwner={overview.data?.owner}
         readiness={readiness}
         onOpenIssuerModal={() => setIssuerModalOpen(true)}
+        onOpenConvertModal={() => setConvertModalOpen(true)}
       />
 
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-5 sm:px-8 py-8">
@@ -145,6 +148,13 @@ export function App() {
           setWorkspace("offerings");
           setDetailTab("schedule");
         }}
+        onRefresh={handleRefresh}
+      />
+
+      <ConvertModal
+        open={convertModalOpen}
+        onClose={() => setConvertModalOpen(false)}
+        readiness={readiness}
         onRefresh={handleRefresh}
       />
 

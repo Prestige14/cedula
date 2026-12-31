@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  ArrowLeftRight,
   CheckCircle2,
   ChevronDown,
   Coins,
@@ -26,6 +27,7 @@ interface TopBarProps {
   deskOwner?: Address;
   readiness: DeskReadinessController;
   onOpenIssuerModal: () => void;
+  onOpenConvertModal: () => void;
 }
 
 export function TopBar({
@@ -35,6 +37,7 @@ export function TopBar({
   deskOwner,
   readiness,
   onOpenIssuerModal,
+  onOpenConvertModal,
 }: TopBarProps) {
   const { disconnect } = useDisconnect();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -155,6 +158,15 @@ export function TopBar({
               <>
                 <button
                   type="button"
+                  onClick={onOpenConvertModal}
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white h-10 px-3.5 text-sm font-medium text-[#334155] hover:border-[#162B4D] hover:text-[#0F172A] transition-colors"
+                >
+                  <ArrowLeftRight className="w-4 h-4 text-[#162B4D]" />
+                  Convert
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => void readiness.handleJudgeFunding()}
                   disabled={readiness.fundingBusy}
                   className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white h-10 px-3.5 text-sm font-medium text-[#334155] hover:border-[#162B4D] hover:text-[#0F172A] transition-colors disabled:opacity-50"
@@ -268,6 +280,18 @@ export function TopBar({
                                 : "Authorize Trading Access"}
                             </button>
                           )}
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMenuOpen(false);
+                              onOpenConvertModal();
+                            }}
+                            className="w-full rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] h-10 px-4 text-sm font-medium hover:border-[#162B4D] inline-flex items-center justify-center gap-2 transition-colors"
+                          >
+                            <ArrowLeftRight className="w-4 h-4 text-[#162B4D]" />
+                            Convert USDC ↔ cUSDC
+                          </button>
 
                           <button
                             type="button"

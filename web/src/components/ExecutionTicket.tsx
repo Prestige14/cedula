@@ -19,6 +19,7 @@ import { usePublicClient, useWalletClient } from "wagmi";
 import type { OfferingView, UserSeriesState } from "../hooks/useDeskData.ts";
 import type { DeskReadinessController } from "../hooks/useDeskReadiness.ts";
 import { CEDULA_DESK_ABI } from "../lib/abis.ts";
+import { recordSeriesProofTx } from "../hooks/useSeriesProofs.ts";
 import {
   BSC_TESTNET_CHAIN_ID,
   bscScanTx,
@@ -83,6 +84,9 @@ export function ExecutionTicket({
   const [nonCompAmountStr, setNonCompAmountStr] = useState("50000");
   const [showDetails, setShowDetails] = useState(false);
   const [showAdminClose, setShowAdminClose] = useState(false);
+  const [redeemAmountStr, setRedeemAmountStr] = useState("100000");
+  const [reserveAmountStr, setReserveAmountStr] = useState("500000");
+  const [showFundReserve, setShowFundReserve] = useState(false);
 
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -100,6 +104,7 @@ export function ExecutionTicket({
     setErrorMsg(null);
     setLastTxHash(null);
     setShowAdminClose(false);
+    setShowFundReserve(false);
   }, [readiness.address, readiness.chainId, activeOffering?.seriesId]);
 
   if (!activeOffering) {
@@ -306,6 +311,7 @@ export function ExecutionTicket({
         ],
       });
       await publicClient.waitForTransactionReceipt({ hash });
+      recordSeriesProofTx(activeOffering!.seriesId, "clearing", hash);
       setLastTxHash(hash);
       setStatusMsg("Auction finalized and verified.");
       onRefresh();
@@ -332,6 +338,7 @@ export function ExecutionTicket({
         args: [activeOffering!.seriesId],
       });
       await publicClient.waitForTransactionReceipt({ hash });
+      recordSeriesProofTx(activeOffering!.seriesId, "settlement", hash);
       setLastTxHash(hash);
       setDecryptedReceipt(null);
       setStatusMsg("Allocation settled.");
@@ -389,6 +396,78 @@ export function ExecutionTicket({
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : "Failed to reveal allocation."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRedeemAtMaturity() {
+    const parsed = parseUsdInput(redeemAmountStr);
+    if (
+      !readiness.address ||
+      !walletClient ||
+      !publicClient ||
+      !parsed ||
+      parsed <= 0n
+    ) {
+      return;
+    }
+    setErrorMsg(null);
+    setLastTxHash(null);
+    setBusy(true);
+    try {
+      setStatusMsg(`Encrypting redemption amount (${formatUsd(parsed, 0)})...`);
+      const enc = await encryptMutation.mutateAsync({
+        values: [{ value: parsed, type: "euint64" }],
+        contractAddress: CONTRACTS.cedulaDesk,
+        userAddress: readiness.address,
+      });
+      setStatusMsg("Redeeming notes 1:1 for confidential cUSDC...");
+      const hash = await walletClient.writeContract({
+        address: CONTRACTS.cedulaDesk,
+        abi: CEDULA_DESK_ABI,
+        functionName: "redeemAtMaturity",
+        args: [
+          activeOffering!.seriesId,
+          enc.encryptedValues[0] as Hex,
+          enc.inputProof,
+        ],
+      });
+      await publicClient.waitForTransactionReceipt({ hash });
+      recordSeriesProofTx(activeOffering!.seriesId, "redemption", hash);
+      setLastTxHash(hash);
+      setStatusMsg(`Redeemed ${formatUsd(parsed, 2)} par at maturity.`);
+      onRefresh();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Redemption failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleFundRedemptionReserve() {
+    const parsed = parseUsdInput(reserveAmountStr);
+    if (!walletClient || !publicClient || !parsed || parsed <= 0n) return;
+    setErrorMsg(null);
+    setLastTxHash(null);
+    setBusy(true);
+    try {
+      setStatusMsg(`Depositing ${formatUsd(parsed, 0)} to redemption reserve...`);
+      const hash = await walletClient.writeContract({
+        address: CONTRACTS.cedulaDesk,
+        abi: CEDULA_DESK_ABI,
+        functionName: "fundRedemptionReserve",
+        args: [activeOffering!.seriesId, parsed],
+      });
+      await publicClient.waitForTransactionReceipt({ hash });
+      setLastTxHash(hash);
+      setStatusMsg(`Redemption reserve funded with ${formatUsd(parsed, 2)}.`);
+      setShowFundReserve(false);
+      onRefresh();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to fund redemption reserve."
       );
     } finally {
       setBusy(false);
@@ -936,6 +1015,146 @@ export function ExecutionTicket({
             <span>Finance via Overnight Repo</span>
             <ArrowRight className="w-4 h-4 text-[#64748B]" />
           </button>
+
+          {/* Maturity 1:1 Par Redemption */}
+          {(() => {
+            const isMature = nowSec >= activeOffering.maturityTimestamp;
+            const reserveFunded = !isZeroHandle(
+              activeOffering.redemptionReserveHandle
+            );
+            const redeemParsed = parseUsdInput(redeemAmountStr);
+            return (
+              <div className="pt-5 border-t border-[#E5E7EB] space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h4 className="text-[15px] font-semibold text-[#0F172A]">
+                      Maturity Redemption (1:1 Par)
+                    </h4>
+                    <p className="text-sm text-[#64748B] mt-0.5">
+                      Matures {formatUtcDate(activeOffering.maturityTimestamp)} ·{" "}
+                      <span
+                        className={
+                          reserveFunded ? "text-[#047857] font-medium" : ""
+                        }
+                      >
+                        {reserveFunded ? "Reserve funded" : "Reserve pending"}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                {isMature ? (
+                  <div className="space-y-3">
+                    <div className="field-input flex items-center px-4 h-11">
+                      <span className="font-num text-base text-[#64748B]">$</span>
+                      <input
+                        type="text"
+                        value={redeemAmountStr}
+                        onChange={(e) => setRedeemAmountStr(e.target.value)}
+                        placeholder="100000"
+                        className="w-full bg-transparent px-2 font-num text-[16px] font-medium text-[#0F172A] focus:outline-none"
+                      />
+                      <span className="text-sm text-[#64748B] shrink-0">
+                        {activeOffering.symbol}
+                      </span>
+                    </div>
+                    {!readiness.isConnected ? (
+                      <button
+                        type="button"
+                        onClick={readiness.connectWallet}
+                        className="w-full h-11 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[15px] font-medium transition-colors"
+                      >
+                        Connect Wallet to Redeem
+                      </button>
+                    ) : !readiness.isBondOperator ? (
+                      <button
+                        type="button"
+                        onClick={() => void readiness.handleAuthorizeOperators()}
+                        disabled={readiness.opBusy}
+                        className="w-full h-11 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[15px] font-medium disabled:opacity-40 transition-colors"
+                      >
+                        {readiness.opBusy
+                          ? "Authorizing note access..."
+                          : "Authorize Note Access"}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void handleRedeemAtMaturity()}
+                        disabled={
+                          !readiness.onBscTestnet ||
+                          busy ||
+                          !redeemParsed ||
+                          redeemParsed <= 0n
+                        }
+                        className="w-full h-11 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-[15px] font-medium disabled:opacity-40 transition-colors"
+                      >
+                        {busy
+                          ? "Redeeming notes..."
+                          : "Redeem Notes for cUSDC (1:1)"}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-[#64748B]">
+                    Redeemable 1:1 par upon maturity.
+                  </p>
+                )}
+
+                {isOwner && readiness.onBscTestnet && (
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowFundReserve((v) => !v)}
+                      className="w-full flex items-center justify-between text-sm text-[#64748B] hover:text-[#0F172A] py-1"
+                    >
+                      <span>Fund Redemption Reserve (Issuer)</span>
+                      {showFundReserve ? (
+                        <ChevronUp className="w-4 h-4" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4" />
+                      )}
+                    </button>
+                    {showFundReserve && (
+                      <div className="mt-2 space-y-2.5">
+                        <div className="field-input flex items-center px-3.5 h-10">
+                          <span className="font-num text-sm text-[#64748B]">$</span>
+                          <input
+                            type="text"
+                            value={reserveAmountStr}
+                            onChange={(e) => setReserveAmountStr(e.target.value)}
+                            className="w-full bg-transparent px-2 font-num text-sm text-[#0F172A] focus:outline-none"
+                          />
+                          <span className="text-sm text-[#64748B]">cUSDC</span>
+                        </div>
+                        {!readiness.isSettlementOperator ? (
+                          <button
+                            type="button"
+                            onClick={() => void readiness.handleAuthorizeOperators()}
+                            disabled={readiness.opBusy}
+                            className="w-full h-10 rounded-lg border border-[#162B4D] bg-white text-[#162B4D] text-sm font-medium hover:bg-[#162B4D] hover:text-white disabled:opacity-40 transition-colors"
+                          >
+                            {readiness.opBusy
+                              ? "Authorizing..."
+                              : "Authorize cUSDC Access"}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => void handleFundRedemptionReserve()}
+                            disabled={busy}
+                            className="w-full h-10 rounded-lg bg-[#162B4D] hover:bg-[#0F1F3A] text-white text-sm font-medium disabled:opacity-40 transition-colors"
+                          >
+                            {busy ? "Depositing reserve..." : "Deposit Reserve"}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       )}
 

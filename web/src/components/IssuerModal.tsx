@@ -53,7 +53,7 @@ export function IssuerModal({
   const [newCloseHours, setNewCloseHours] = useState("720");
   const [newHaircutBps, setNewHaircutBps] = useState("200");
   const [newRepoRateBps, setNewRepoRateBps] = useState("480");
-  const [newAuditor, setNewAuditor] = useState<string>(CONTRACTS.smokeDealer);
+  const [newAuditor, setNewAuditor] = useState<string>("");
 
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -325,8 +325,16 @@ export function IssuerModal({
                     type="text"
                     value={newAuditor}
                     onChange={(e) => setNewAuditor(e.target.value)}
+                    placeholder="0x... (independent compliance auditor address)"
                     className="field-input w-full px-3 py-2 font-num text-sm"
                   />
+                  {readiness.address &&
+                    newAuditor.trim().toLowerCase() ===
+                      readiness.address.toLowerCase() && (
+                      <p className="mt-1.5 text-sm text-[#92400E] bg-[#FFFBEB] rounded-lg px-3 py-2 leading-snug">
+                        Role separation notice: this matches the issuer wallet. In production, assign an independent compliance auditor address.
+                      </p>
+                    )}
                 </div>
               </div>
 
