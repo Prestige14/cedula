@@ -1,16 +1,16 @@
 import { createConfig as createZamaConfig } from "@zama-fhe/react-sdk/wagmi";
 import { bscTestnet as zamaBscPreset, type FheChain } from "@zama-fhe/sdk/chains";
 import { web } from "@zama-fhe/sdk/web";
-import { createConfig as createWagmiConfig, http } from "wagmi";
+import { createConfig as createWagmiConfig, fallback, http } from "wagmi";
 import { bscTestnet as wagmiBscBase } from "wagmi/chains";
 import { injected } from "wagmi/connectors";
-import { BSC_TESTNET_RPC_URL } from "./contracts.ts";
+import { BSC_TESTNET_RPC_URL, BSC_TESTNET_RPC_URLS } from "./contracts.ts";
 
 export const cedulaBscTestnet = {
   ...wagmiBscBase,
   rpcUrls: {
-    default: { http: [BSC_TESTNET_RPC_URL] },
-    public: { http: [BSC_TESTNET_RPC_URL] },
+    default: { http: [...BSC_TESTNET_RPC_URLS] },
+    public: { http: [...BSC_TESTNET_RPC_URLS] },
   },
 };
 
@@ -18,7 +18,12 @@ export const wagmiConfig = createWagmiConfig({
   chains: [cedulaBscTestnet],
   connectors: [injected()],
   transports: {
-    [cedulaBscTestnet.id]: http(BSC_TESTNET_RPC_URL),
+    [cedulaBscTestnet.id]: fallback(
+      BSC_TESTNET_RPC_URLS.map((url) =>
+        http(url, { timeout: 10_000, retryCount: 1 })
+      ),
+      { rank: false, retryCount: 1 }
+    ),
   },
 });
 

@@ -1,7 +1,13 @@
 import type { Address, Hex } from "viem";
 
 export const BSC_TESTNET_CHAIN_ID = 97;
-export const BSC_TESTNET_RPC_URL = "https://bsc-testnet-rpc.publicnode.com";
+export const BSC_TESTNET_RPC_URL = "https://bsc-testnet.bnbchain.org";
+export const BSC_TESTNET_RPC_URLS = [
+  "https://bsc-testnet.bnbchain.org",
+  "https://bsc-prebsc-dataseed.bnbchain.org",
+  "https://97.rpc.thirdweb.com",
+  "https://bsc-testnet-rpc.publicnode.com",
+] as const;
 export const BSCSCAN_BASE_URL = "https://testnet.bscscan.com";
 
 // Deployed live on BNB Smart Chain Testnet (Chain ID 97) — verified in deployments/bscTestnet.json

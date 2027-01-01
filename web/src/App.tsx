@@ -74,11 +74,17 @@ export function App() {
 
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-5 sm:px-8 py-8">
         {overview.isError && (
-          <div className="mb-6 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
-            Network read error:{" "}
-            {overview.error instanceof Error
-              ? overview.error.message
-              : "Failed to load on-chain data."}
+          <div className="mb-6 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B] flex flex-wrap items-center justify-between gap-3">
+            <span>
+              Unable to reach BNB Smart Chain Testnet RPC. Check your connection or retry.
+            </span>
+            <button
+              type="button"
+              onClick={handleRefresh}
+              className="rounded-md border border-[#FCA5A5] bg-white px-3 py-1 text-sm font-medium text-[#991B1B] hover:bg-[#FEE2E2] transition-colors shrink-0"
+            >
+              Retry
+            </button>
           </div>
         )}
 
