@@ -32,7 +32,7 @@ export default defineConfig({
       chainId: 97,
       url:
         process.env.BSC_TESTNET_RPC_URL?.trim() ||
-        "https://bsc-testnet-rpc.publicnode.com",
+        "https://bsc-testnet.bnbchain.org",
       accounts: getBscTestnetAccounts(),
     },
   },

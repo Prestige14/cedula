@@ -1,8 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
+  concatHex,
   formatEther,
+  keccak256,
   parseEther,
+  stringToHex,
   type Abi,
   type Address,
   type Hex,
@@ -21,7 +24,7 @@ loadEnvSafe();
 export const BSC_TESTNET_CHAIN_ID = 97;
 export const BSC_TESTNET_RPC_URL =
   process.env.BSC_TESTNET_RPC_URL?.trim() ||
-  "https://bsc-testnet-rpc.publicnode.com";
+  "https://bsc-testnet.bnbchain.org";
 export const BSCSCAN_BASE_URL = "https://testnet.bscscan.com";
 export const BSCSCAN_TX_BASE = `${BSCSCAN_BASE_URL}/tx/`;
 export const BSCSCAN_ADDR_BASE = `${BSCSCAN_BASE_URL}/address/`;
@@ -48,6 +51,23 @@ export function getDeployerAccount(): PrivateKeyAccount {
     );
   }
   return privateKeyToAccount(normalized);
+}
+
+export function deriveRoleAccount(roleTag: string): PrivateKeyAccount {
+  const raw = process.env.BSC_TESTNET_PRIVATE_KEY?.trim();
+  if (!raw) {
+    throw new Error(
+      "Missing BSC_TESTNET_PRIVATE_KEY in environment or .env file."
+    );
+  }
+  const normalized = (raw.startsWith("0x") ? raw : `0x${raw}`) as Hex;
+  if (!/^0x[0-9a-fA-F]{64}$/.test(normalized)) {
+    throw new Error(
+      "BSC_TESTNET_PRIVATE_KEY is malformed (expected 32-byte hex string)."
+    );
+  }
+  const derivedKey = keccak256(concatHex([normalized, stringToHex(roleTag)]));
+  return privateKeyToAccount(derivedKey);
 }
 
 export async function assertSufficientGas(

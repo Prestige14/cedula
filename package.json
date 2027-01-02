@@ -9,7 +9,8 @@
     "test": "hardhat test",
     "typecheck": "tsc --noEmit",
     "deploy:bsc-testnet": "node scripts/deploy-bsc-testnet.ts",
-    "smoke:bsc-testnet": "node scripts/smoke-bsc-testnet.ts"
+    "smoke:bsc-testnet": "node scripts/smoke-bsc-testnet.ts",
+    "verify:roles:bsc-testnet": "node scripts/verify-role-separation.ts"
   },
   "dependencies": {
     "@fhevm/solidity": "^0.14.9",

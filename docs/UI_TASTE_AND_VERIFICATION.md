@@ -1,88 +1,44 @@
-# Extract Taste & Bukti Konkret — Institutional UI Benchmarks, Press Release Format & Verification Gates
+# Institutional UI Design System & Verification Gates
 
-To stand out among 124 Zama submissions, **Cedula** must look and behave like an authentic **Fixed-Income Institutional Execution Desk**—never like a generic crypto meme launchpad or dark-neon AI template.
-
----
-
-## 1. Extract Taste: 3 Real-World UI/UX & Document Benchmarks
-
-### Benchmark 1: US Treasury Bureau of the Fiscal Service — Official Auction Results Release
-Once an offering reaches `Finalized` status, Cedula renders a canonical **Official Auction Results Term Sheet** mirroring the exact layout published by TreasuryDirect / Bureau of the Fiscal Service (`TREASURY NEWS` competitive results sheet):
-
-```text
-CEDULA FIXED-INCOME ISSUANCE DESK · BNB SMART CHAIN TESTNET
-OFFICIAL SINGLE-PRICE AUCTION RESULTS (KMS SIGNATURE VERIFIED)
-──────────────────────────────────────────────────────────────────────────
-Series & Term:           91-Day Commercial Paper Discount Note (CDL-13W-01)
-Settlement Asset:        Confidential USD (ERC-7984 · 6 Decimals)
-Bond Token Address:      0x... (ERC-7984 Zero-Coupon Par Redemption)
-Statutory Rule Engine:   31 CFR Part 356 Single-Price · 35% Max Award Cap
-
-HIGH RATE (STOP-OUT):    4.550%          PRICE PER $100:       98.849862
-ALLOTTED AT HIGH:        62.50%          INVESTMENT RATE:      4.667%
-MEDIAN RATE:             4.450%          LOW RATE:             4.350%
-BID-TO-COVER RATIO:      1.45x           INDIVIDUAL BIDS:      [0 REVEALED]
-
-AMOUNTS TENDERED AND ACCEPTED (Aggregate KMS Public Proof Only)
-Tender Class                  Tendered (cUSD Par)      Accepted (cUSD Par)
-──────────────────────────────────────────────────────────────────────────
-Competitive                        $13,500,000.00            $9,000,000.00
-Noncompetitive                      $1,000,000.00            $1,000,000.00
-──────────────────────────────────────────────────────────────────────────
-TOTAL                              $14,500,000.00           $10,000,000.00
-```
-
-### Benchmark 2: Tradeweb Institutional Treasury Yield Ladder & Ticket
-- **Split-Desk Layout (2-Column Dense Institutional Grid):**
-  - **Left (60%):** Active Offering Header + **16-Tick Yield Ladder Table** (`4.25%` to `5.00%` in `5 bps` rows, showing implied `Price per $100` and `365d Investment Yield` per row). While bidding is `OPEN`, the *Demand* column displays a crisp cryptographic badge `SEALED · euint64 (0x7f3a…c912)` for every tick; after `FINALIZED`, rows up to the Stop-Out Tick highlight cleanly with verified KMS aggregate demand bars and the Stop-Out cut-off line.
-  - **Right (40%):** Execution Ticket with segmented tabs: **[1. Competitive Tender]** (click any row in the Yield Ladder to pre-fill rate tick, enter Par Size, live preview of discounted cash vs max par escrow, 1-click *Encrypt & Submit Tender*), **[2. Non-Competitive Tender]**, and **[3. Overnight Repo Facility]** (select settled `cBOND`, view `2.00%` GMRA haircut, `4.80%` Actual/360 overnight rate, encrypted disbursement & repurchase preview).
-
-### Benchmark 3: Superstate (`USTB`) & Carta Visual Typography System
-- **Color Palette:** High-contrast light editorial paper or crisp slate-charcoal institutional terminal—**strictly ZERO purple/cyan neon gradients, ZERO glowing orbs, ZERO glassmorphism blur, ZERO emojis in UI chrome**.
-  - Surface: Warm Alabaster `#FAF9F6` / Crisp White `#FFFFFF` with `1px solid #E2E4E9` hairline borders, Deep Navy/Ink `#0F172A` primary text, Muted Slate `#475569` labels, Forest Emerald `#065F46` (`#ECFDF5` bg) for `[KMS VERIFIED / SETTLED]`, Amber Ochre `#92400E` (`#FFFBEB` bg) for `[FHE SEALED · euint64]`.
-- **Typography:**
-  - Headings / Document Titles: Editorial serif or sharp geometric grotesk (`Newsreader` / `Instrument Serif` or `Plus Jakarta Sans`).
-  - All Yields, Prices per $100, Ciphertext Handles, and Dollar Amounts: **Monospace / Tabular Numerals** (`JetBrains Mono` or `IBM Plex Mono` with `font-variant-numeric: tabular-nums` mandatory so decimals align vertically to 6 places!).
-- **Frictionless Judge Onboarding Bar (Top Strip):**
-  - Persistent 3-step institutional readiness strip at top of desk:
-    `[Step 1: Mint 10M Testnet cUSD]` → `[Step 2: Authorize Desk Operator (ERC-7984)]` → `[Step 3: Decrypt Desk Portfolio (EIP-712 Permit)]`.
-  - Plus a dedicated **[Compliance Auditor View]** switcher demonstrating Zama ACL selective disclosure (`FHE.allow(..., auditor)`): shows how an authorized regulator/auditor address can verify 35% rule compliance without exposing bids to rival dealers or the public.
+To stand out in the Zama Confidential Onchain Finance track, **Cedula** is designed as an authentic, calm **Editorial Fixed-Income Primary Issuance Platform**—free from dark-neon crypto clichés, nested card clutter, or raw Solidity debug jargon.
 
 ---
 
-## 2. Concrete Verification Checklist ("Bukti Konkret" Before Completion)
+## 1. Shipped Design System & Real-World Benchmarks
 
-No workstream may be declared complete without generating and verifying its mandatory proof artifacts:
+### Benchmark 1: US Treasury Bureau of the Fiscal Service — Official Clearing Announcement
+When an offering reaches `Finalized` status (e.g., `CDL-13W-27A`), Cedula publishes an **Auction Clearing Announcement** mirroring TreasuryDirect / Bureau of the Fiscal Service single-price auction releases (`Stop-out rate`, `Issue price per $100`, `Median / Low rate`, `Annualized yield`, `Bid-to-cover`, and KMS-verified aggregate `Competitive` vs `Non-competitive` tendered/accepted totals—with **0 individual bids disclosed** and a dynamic on-chain BscScan proof link).
 
-### Gate 1 Proofs (End of Stream 1 — Smart Contracts)
-- [ ] `npx hardhat test` passes 100% of test cases on Hardhat 3 (`@fhevm/hardhat-plugin-v3`).
-- [ ] **Exact Golden Vector Reconciliation Table** printed in test output and verified to **0 base-unit discrepancy**:
-  - `highRateBps == 455` (`4.55%`)
-  - `allottedAtHighBps == 6250` (`62.50%`)
-  - `pricePer100 == 98_849_862` (`$98.849862`)
-  - `investmentRateMilliPct == 4667` (`4.667%`)
-  - Fund A, Dealer B, Whale C (35% capped from `$5M` to `$3.5M`), Dealers D & E (`62.50%` prorated), and Loser F (`0 cBOND`, `$3M cUSD` refund) match `docs/TREASURY_AND_REPO_RULES.md` Section 3 to the exact 6th decimal!
-  - Overnight Repo disbursement (`2_906_185_942800`) and repurchase (`2_906_573_434259`) match to the exact base unit.
-- [ ] **Adversarial & ACL Negative Tests Pass:**
-  - Bidder with `0 cUSD` submitting `$5M` encrypted bid receives `0 cBOND` and `0 cUSD` refund (zero-balance exploit blocked).
-  - Unauthorized third party attempting `decryptUint64` on another dealer's bid handle or `cBOND` balance fails with ACL authorization error, while designated `auditor` succeeds.
-  - Replay or tampered cleartext passed to `finalizeClearing` reverts in `FHE.checkSignatures`.
+### Benchmark 2: Superstate & Stripe Editorial Canvas Architecture
+- **Zero "Box-in-a-Box" Nesting:**
+  - **Left Column (`7/12`, Open `#FFFFFF` Canvas):** Borderless series switcher, editorial `Newsreader` title (`32px–36px`), 3 single-line hairline key figures (`26px–28px`, guaranteed non-wrapping), open-canvas **16-Column Interactive Discount Spectrum** (when `Open`) or **Cleared Demand Distribution** chart (when `Finalized`), and borderless tables with **Sticky Table Headers** (`sticky top-16`) pinned smoothly beneath the TopBar during vertical scroll.
+  - **Right Column (`5/12`, Single Soft `#F8FAFC` Order Slip):** One clean container with underline mode tabs (`Competitive` | `Non-Competitive`), flat rate stepper, `20px` order amount input, 3-line plain-English cost summary (`Estimated cost`, `Deposit required`, `Estimated discount`), and a `48px` **Sovereign Treasury Navy (`#162B4D`)** primary CTA.
+- **Focused Primary Issuance IA:**
+  - Top navigation contains strictly 2 items: **`Offerings`** and **`Compliance`**.
+  - Post-settlement capabilities (**`Overnight Financing`**, permissionless **`Expired Positions`** liquidation, and **`Maturity Redemption (1:1 Par)`**) surface contextually inside `Finalized` offerings without cluttering active primary auctions.
+  - **`Convert USDC ↔ cUSDC`** (`Shield` / `Unshield` / `Resume Pending Unshield` via `@zama-fhe/sdk` `WrappedToken`) opens cleanly in a dedicated modal from the TopBar & wallet menu.
+- **Typography & Human Language:**
+  - Serif Display: `Newsreader` (`500`, `600`)
+  - UI Body (`15px` base, `14px` secondary, `16px` CTAs): `IBM Plex Sans` (`400`, `500`, `600`)
+  - Tabular Financial Numerals (`font-variant-numeric: tabular-nums`): `IBM Plex Mono` (`400`, `500`, `600`)
+  - Zero raw Solidity variable leaks (`Tick 00..15`, `euint8`, `FHE.min`, `cUSDCMock`) on primary trading surfaces; full technical proofs live inside the collapsible **`Mainnet Readiness & On-Chain Proofs`** section on the `Compliance` page.
 
-### Gate 2 Proofs (End of Stream 2 — BSC Testnet Live Execution)
-- [ ] `deployments/bscTestnet.json` contains verified Chain ID `97` contract addresses for `CedulaUSD`, `CedulaBond`, and `CedulaDesk` (plus official `cUSDCMock` `0xbD875FBC6048461f703691793049Da082CeF9e78` reference).
-- [ ] Real on-chain BSC Testnet smoke script (`scripts/smoke-bsc-testnet.ts`) executes and logs **real `testnet.bscscan.com` transaction hashes** for:
-  1. Faucet mint + `setOperator`
-  2. Encrypted Non-Competitive & Competitive tender submission
-  3. `requestClearingReveal` + real Zama Testnet Relayer `decryptPublicValues` + `finalizeClearing` (`FHE.checkSignatures` verified on BSC Testnet!)
-  4. `settleTender` (`cBOND` mint + `cUSD` discount surplus refund)
-  5. `openRepo` & `repayRepo`
+---
 
-### Gate 3 Proofs (End of Stream 3 — Institutional Web UI & Submission Readiness)
-- [ ] Production frontend build (`npm run build`) completes with **0 TypeScript or bundler errors**.
-- [ ] COOP/COEP headers verified active for multi-threaded WASM FHE encryption; SSR `window is not defined` errors absent.
-- [ ] Zero wallet popups on initial page load (`DecryptGate` via `useHasPermit` verified).
-- [ ] All 4 HackQuest + Zama deliverables prepared:
-  1. Public GitHub repository with clean architecture, setup instructions, and Confidentiality Design Matrix.
-  2. Live deployed web application URL connected to BNB Smart Chain Testnet.
-  3. 3-minute pitch & live demo script covering the exact judging rubric (*Use case, Confidentiality design, Functionality, UX, Mainnet readiness*).
-  4. X thread / article draft introducing **Cedula**.
+## 2. Concrete Verification Checklist (All Gates Passed)
+
+### Gate 1 Proofs — Smart Contracts & Mathematics
+- [x] `npx hardhat test` passes `6/6` suites on Hardhat 3 (`@fhevm/hardhat-plugin-v3`).
+- [x] **Exact Golden Vector Reconciliation** verified to **0 base-unit discrepancy** against `31 CFR Part 356` single-price auction & GMRA `Actual/360` repo formulas.
+- [x] **Adversarial & ACL Negative Tests Pass:** zero-balance ERC-7984 bid exploit blocked, split-whale 35% cap enforced homomorphically, unauthorized third-party decryption rejected while designated `auditor` succeeds, and tampered KMS cleartext reverts in `FHE.checkSignatures`.
+
+### Gate 2 Proofs — Live BNB Smart Chain Testnet (`Chain ID 97`)
+- [x] `deployments/bscTestnet.json` records live verified contracts (`CedulaDesk` `23,332B / 24,576B` EIP-170, official Zama `cUSDCMock`, `CedulaBond` Series #1, #2, and #3).
+- [x] End-to-end KMS clearing, uniform settlement, and overnight repo open/repay verified on Series #1 (`CDL-13W-27A`).
+- [x] **Live 3-Wallet Role Separation & Zama KMS ACL Proof** executed on Series #3 (`CDL-13W-27C`): `Issuer` (`0x9cc7…20f5`) ≠ `Independent Auditor` (`0x5f6C…eF05`) ≠ `Primary Dealer` (`0x1b17…DAE6`), proving live on BSC Testnet that `Owner` is cryptographically rejected by Zama KMS while `Independent Auditor` verifies a `$450k → $350k` homomorphically capped whale bid.
+
+### Gate 3 Proofs — Web Application, Multi-RPC Resilience & Submission Kit
+- [x] Production frontend build (`tsc -b && vite build`) passes with **0 errors**.
+- [x] Live Vercel deployment (`https://cedula-sigma.vercel.app`) serves `COOP: same-origin` and `COEP: require-corp` headers with self-hosted `@fontsource` fonts and automatic multi-RPC `fallback()` failover (`bsc-testnet.bnbchain.org` + `bsc-prebsc-dataseed.bnbchain.org` + `publicnode`).
+- [x] Zero unsolicited EIP-712 wallet popups on page load (`useHasPermit` gating verified).
+- [x] Submission kit (`docs/SUBMISSION_KIT.md`) and `README.md` fully synchronized with the live UI and Series #1–#3 on-chain artifacts.

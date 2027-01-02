@@ -98,10 +98,11 @@ Verified on **BNB Smart Chain Testnet (`chainId: 97`)** with `@zama-fhe/sdk@3.10
 | :--- | :--- | :--- |
 | **`cUSDCMock` (Official Zama, active settlement)** | `0xbD875FBC6048461f703691793049Da082CeF9e78` | [BscScan](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) |
 | **`USDCMock` (Underlying ERC-20, 6 dec)** | `0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC` | [BscScan](https://testnet.bscscan.com/address/0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC) |
-| **`CedulaDesk`** (`23,332 bytes` runtime) | `0xc2d6e68b3c57bc141f77b777f8af648f31c001f7` | [BscScan](https://testnet.bscscan.com/address/0xc2d6e68b3c57bc141f77b777f8af648f31c001f7) |
-| **`CedulaBond` Series #1 (`CDL-13W-27A`, `Finalized`)** | `0x935b1ebb8df3111325ede567b18df99b7346dde4` | [BscScan](https://testnet.bscscan.com/address/0x935b1ebb8df3111325ede567b18df99b7346dde4) |
-| **`CedulaBond` Series #2 (`CDL-13W-27B`, `Open`)** | `0x14b2c463438f57c2c70fb3397bb8342f41fd0802` | [BscScan](https://testnet.bscscan.com/address/0x14b2c463438f57c2c70fb3397bb8342f41fd0802) |
-| **`CedulaUSD` (Standby fallback)** | `0xa3d26114fa3ee38b6c358860594381cd4f3e92ad` | [BscScan](https://testnet.bscscan.com/address/0xa3d26114fa3ee38b6c358860594381cd4f3e92ad) |
+| **`CedulaDesk`** (`23,332 bytes` runtime) | `0xc2d6e68b3c57bc141f77b777f8af648f31c001f7` | [BscScan](https://testnet.bscscan.com/address/0xc2d6e68b3c57bc141f77b777f8af648f31c001f7) · [Sourcify](https://sourcify.dev/server/repo-ui/97/0xc2d6e68b3c57bc141f77b777f8af648f31c001f7) |
+| **`CedulaBond` Series #1 (`CDL-13W-27A`, `Finalized`)** | `0x935b1ebb8df3111325ede567b18df99b7346dde4` | [BscScan](https://testnet.bscscan.com/address/0x935b1ebb8df3111325ede567b18df99b7346dde4) · [Sourcify](https://sourcify.dev/server/repo-ui/97/0x935b1ebb8df3111325ede567b18df99b7346dde4) |
+| **`CedulaBond` Series #2 (`CDL-13W-27B`, `Open`)** | `0x14b2c463438f57c2c70fb3397bb8342f41fd0802` | [BscScan](https://testnet.bscscan.com/address/0x14b2c463438f57c2c70fb3397bb8342f41fd0802) · [Sourcify](https://sourcify.dev/server/repo-ui/97/0x14b2c463438f57c2c70fb3397bb8342f41fd0802) |
+| **`CedulaBond` Series #3 (`CDL-13W-27C`, `Open`, 3-Wallet Separated)** | `0xb293f7b62af6bc98ba93dc9697fd9013cd48b061` | [BscScan](https://testnet.bscscan.com/address/0xb293f7b62af6bc98ba93dc9697fd9013cd48b061) · [Sourcify](https://sourcify.dev/server/repo-ui/97/0xb293f7b62af6bc98ba93dc9697fd9013cd48b061) |
+| **`CedulaUSD` (Standby fallback)** | `0xa3d26114fa3ee38b6c358860594381cd4f3e92ad` | [BscScan](https://testnet.bscscan.com/address/0xa3d26114fa3ee38b6c358860594381cd4f3e92ad) · [Sourcify](https://sourcify.dev/server/repo-ui/97/0xa3d26114fa3ee38b6c358860594381cd4f3e92ad) |
 
 ### Key End-to-End Smoke Transactions (Series #1)
 | Step | Transaction |
@@ -119,6 +120,22 @@ Verified on **BNB Smart Chain Testnet (`chainId: 97`)** with `@zama-fhe/sdk@3.10
 | `repayRepo` (`#1`, `400k cBOND` restored) | [`0xc046…3f43`](https://testnet.bscscan.com/tx/0xc046479e8c99aac5c95756ae3e247f949f3b06078a03010c79707f6b655c3f43) |
 | `createOffering` Series #2 (`OPEN`) | [`0xc984…34d6`](https://testnet.bscscan.com/tx/0xc984d8682225ebd4462744a24cc4efd9b9622aedcea4584ed01c58ce6f5a34d6) |
 
+### Live 3-Wallet Role Separation & Zama KMS ACL Proof (Series #3 · `CDL-13W-27C`)
+Verified via `npm run verify:roles:bsc-testnet` (`scripts/verify-role-separation.ts`):
+- **Issuer / Desk Owner:** `0x9cc7FEec13a71fb3D925363A6a8F9f8b039520f5`
+- **Independent Compliance Auditor:** `0x5f6CfFe0380D640B43892B3A609139611655eF05`
+- **Independent Primary Dealer (Bidder):** `0x1b17f585E3Ad10B0FE67F66E654cCeA24AfdDAE6`
+
+| Step | Proof / Outcome |
+| :--- | :--- |
+| Deploy `CedulaBond` Series #3 (`CDL-13W-27C`) | [`0x5938…2131`](https://testnet.bscscan.com/tx/0x5938551c8d6cd673015337c78a5bd8382dd6e75628302d3bc088b79b51992131) |
+| `createOffering` Series #3 (`auditor = 0x5f6C…eF05`) | [`0x653c…413c`](https://testnet.bscscan.com/tx/0x653c5bad411b6d22073f1bba5f77969552da80999d0f75c9462c8b610f12413c) |
+| Primary Dealer `cUSDCMock.shield($1M)` | [`0x91ba…9c89`](https://testnet.bscscan.com/tx/0x91ba29358cab9d5f9b3be8ed793ab700ac9f1e7b757d8e3154b9b27fd0f09c89) |
+| Primary Dealer `submitNonCompetitiveTender($150k)` | [`0xa237…7075`](https://testnet.bscscan.com/tx/0xa237e46815c62988e9f5ddb8fab7879ccafd03d35b2e05f167543243649a7075) |
+| Primary Dealer `submitCompetitiveTender(4.50%, $450k whale)` | [`0x0a2d…93f7`](https://testnet.bscscan.com/tx/0x0a2d71ebcfb310cb5b07b561af78c835b14682b97064bae74bf1ec3ad64193f7) |
+| **Adversarial Check:** Desk Owner tries to decrypt Dealer bid | **REJECTED by Zama KMS ACL** (`not entitled to decrypt`) |
+| **Regulatory Audit:** Independent Auditor decrypts Dealer record | **AUTHORIZED** (`$350,000` post-35%-cap competitive, `$150,000` non-comp, `4.50%`) |
+
 
 ---
 
@@ -132,7 +149,7 @@ The web desk exposes the full on-chain lifecycle implemented in `CedulaDesk.sol`
 - **Dynamic Per-Series Proof Indexing:** `useSeriesProofs` reads live `ClearingFinalized`, `TenderSettled`, `RepoOpened`, and `BondRedeemed` events on-chain for *every* series (not hardcoded to Series #1), with local tx caching and historical Series #1 fallback.
 
 ### Production Hardening Checklist (Testnet → Mainnet)
-1. **Multisig Role Separation:** On BSC Testnet, Series #1–#2 share deployer wallet `0x9cc7…20f5` across issuer, auditor, and smoke dealer for rapid end-to-end verification. In production, enforce distinct Gnosis Safe multisigs for **Issuer (`owner`)**, **Independent Compliance Auditor (`auditor`)**, and **Liquidity Pool Admin** (the UI explicitly checks and surfaces role separation status per offering).
+1. **Multisig Role Separation:** Series #3 (`CDL-13W-27C`) demonstrates live cryptographic separation across three distinct wallets (`Issuer 0x9cc7…20f5` ≠ `Auditor 0x5f6C…eF05` ≠ `Primary Dealer 0x1b17…DAE6`), while earlier smoke-test Series #1–#2 retain single-wallet deployer configuration. In production, enforce distinct Gnosis Safe multisigs for **Issuer (`owner`)**, **Independent Compliance Auditor (`auditor`)**, and **Liquidity Pool Admin**.
 2. **Canonical Audited ERC-7984 Wrapper:** Replace testnet `cUSDCMock` / `USDCMock` with Zama/issuer-audited mainnet ERC-7984 wrapped fiat-backed stablecoin contracts.
 3. **Automated Clearing & Liquidation Keepers:** Schedule keeper bots to call `requestClearingReveal` / `finalizeClearing` upon auction close and `liquidateExpiredRepo` on overdue financing positions.
 4. **Bytecode & Mathematical Verification:** `CedulaDesk.sol` runtime bytecode is `23,332 / 24,576 bytes` (below EIP-170 ceiling), with `6/6` Hardhat tests matching the 31 CFR Part 356 Golden Test Vector to **0 base-unit discrepancy** and HCU budgets well inside BSC Testnet limits (`20M tx / 5M depth`).

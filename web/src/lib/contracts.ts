@@ -5,7 +5,6 @@ export const BSC_TESTNET_RPC_URL = "https://bsc-testnet.bnbchain.org";
 export const BSC_TESTNET_RPC_URLS = [
   "https://bsc-testnet.bnbchain.org",
   "https://bsc-prebsc-dataseed.bnbchain.org",
-  "https://97.rpc.thirdweb.com",
   "https://bsc-testnet-rpc.publicnode.com",
 ] as const;
 export const BSCSCAN_BASE_URL = "https://testnet.bscscan.com";
@@ -18,8 +17,14 @@ export const CONTRACTS = {
   fallbackCedulaUSD: "0xa3d26114fa3ee38b6c358860594381cd4f3e92ad" as Address,
   series1Bond: "0x935b1ebb8df3111325ede567b18df99b7346dde4" as Address,
   series2Bond: "0x14b2c463438f57c2c70fb3397bb8342f41fd0802" as Address,
+  series3Bond: "0xb293f7b62af6bc98ba93dc9697fd9013cd48b061" as Address,
   smokeDealer: "0x9cc7FEec13a71fb3D925363A6a8F9f8b039520f5" as Address,
+  independentAuditor: "0x5f6CfFe0380D640B43892B3A609139611655eF05" as Address,
+  independentDealer: "0x1b17f585E3Ad10B0FE67F66E654cCeA24AfdDAE6" as Address,
 } as const;
+
+export const SOURCIFY_CEDULA_DESK_URL =
+  "https://sourcify.dev/server/repo-ui/97/0xc2d6e68b3c57bc141f77b777f8af648f31c001f7";
 
 export const DEPLOYMENT_TX_LINKS = {
   deployCedulaDesk: `${BSCSCAN_BASE_URL}/tx/0x6ef73c7bd25ab9bcff800e33e7d6dd1a70129aec21370145da7bfda5743e4222`,

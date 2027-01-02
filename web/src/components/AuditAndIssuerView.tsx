@@ -11,6 +11,7 @@ import {
   BSC_TESTNET_CHAIN_ID,
   bscScanAddress,
   CONTRACTS,
+  SOURCIFY_CEDULA_DESK_URL,
 } from "../lib/contracts.ts";
 import {
   formatAddress,
@@ -67,7 +68,18 @@ export function AuditAndIssuerView({
       readiness.address.toLowerCase() === deskOwner.toLowerCase()
   );
 
-  const [auditTarget, setAuditTarget] = useState<string>(CONTRACTS.smokeDealer);
+  const isRoleSeparated = Boolean(
+    activeOffering &&
+      deskOwner &&
+      activeOffering.auditor.toLowerCase() !== deskOwner.toLowerCase()
+  );
+  const defaultDemoBidder = isRoleSeparated
+    ? CONTRACTS.independentDealer
+    : CONTRACTS.smokeDealer;
+
+  const [auditTarget, setAuditTarget] = useState<string>(
+    CONTRACTS.independentDealer
+  );
   const [auditResult, setAuditResult] = useState<{
     target: string;
     compTotal: bigint;
@@ -81,10 +93,16 @@ export function AuditAndIssuerView({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    setAuditTarget(defaultDemoBidder);
     setAuditResult(null);
     setAuditError(null);
     setStatusMsg(null);
-  }, [readiness.address, readiness.chainId, activeOffering?.seriesId]);
+  }, [
+    readiness.address,
+    readiness.chainId,
+    activeOffering?.seriesId,
+    defaultDemoBidder,
+  ]);
 
   if (!activeOffering) {
     return (
@@ -253,8 +271,8 @@ export function AuditAndIssuerView({
                 Testnet demo configuration: issuer and auditor share one address. Production requires distinct multisig signers.
               </p>
             ) : (
-              <p className="text-sm text-[#047857]">
-                Independent auditor verified (distinct from issuer wallet).
+              <p className="text-sm text-[#047857] font-medium">
+                Independent auditor verified — distinct from issuer wallet.
               </p>
             )}
           </div>
@@ -264,7 +282,7 @@ export function AuditAndIssuerView({
               <label className="text-[#475569]">Bidder wallet address</label>
               <button
                 type="button"
-                onClick={() => setAuditTarget(CONTRACTS.smokeDealer)}
+                onClick={() => setAuditTarget(defaultDemoBidder)}
                 className="text-[#162B4D] font-medium hover:underline"
               >
                 Use demo bidder
@@ -428,6 +446,11 @@ export function AuditAndIssuerView({
                 label: "Cedula Desk",
                 value: formatAddress(CONTRACTS.cedulaDesk),
                 href: bscScanAddress(CONTRACTS.cedulaDesk),
+              },
+              {
+                label: "Verified Source (Sourcify)",
+                value: "Full match",
+                href: SOURCIFY_CEDULA_DESK_URL,
               },
               {
                 label: "Confidential USDC",
